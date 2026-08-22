@@ -58,15 +58,15 @@ namespace tzip {
 template <typename... Args> inline void println(std::format_string<Args...> fmt, Args &&...args) {
     std::println(std::move(fmt), std::forward<Args>(args)...);
 }
-template <typename... Args> inline void println(std::ostream &stream, std::format_string<Args...> fmt,
-                                                Args &&...args) {
+template <typename... Args>
+inline void println(std::ostream &stream, std::format_string<Args...> fmt, Args &&...args) {
     std::println(stream, std::move(fmt), std::forward<Args>(args)...);
 }
 inline void println() {
     std::print("\n");
 }
-template <typename... Args> inline void println(std::FILE *stream, std::format_string<Args...> fmt,
-                                                Args &&...args) {
+template <typename... Args>
+inline void println(std::FILE *stream, std::format_string<Args...> fmt, Args &&...args) {
     std::println(stream, std::move(fmt), std::forward<Args>(args)...);
 }
 inline void println(std::FILE *) {
@@ -85,15 +85,15 @@ inline void println() {
 template <typename... Args> inline void println(std::string_view fmt, Args &&...args) {
     std::cout << std::vformat(fmt, std::make_format_args(args...)) << '\n';
 }
-template <typename... Args> inline void println(std::ostream &stream, std::string_view fmt,
-                                                Args &&...args) {
+template <typename... Args>
+inline void println(std::ostream &stream, std::string_view fmt, Args &&...args) {
     stream << std::vformat(fmt, std::make_format_args(args...)) << '\n';
 }
 inline void println(std::FILE * /*stream*/) {
     std::cout << '\n';
 }
-template <typename... Args> inline void println(std::FILE *stream, std::string_view fmt,
-                                                Args &&...args) {
+template <typename... Args>
+inline void println(std::FILE *stream, std::string_view fmt, Args &&...args) {
     std::fputs(std::vformat(fmt, std::make_format_args(args...)).c_str(),
                stream == stderr ? stderr : stdout);
     std::fputc('\n', stream == stderr ? stderr : stdout);
@@ -219,8 +219,7 @@ inline void format_into(std::string &out, const char *spec, std::size_t spec_len
 // the final catch-all. This replaces std::to_string, which does not accept
 // string-like arguments.
 namespace detail_print {
-template <typename Arg,
-          std::enable_if_t<std::is_same_v<std::decay_t<Arg>, std::string>, int> = 0>
+template <typename Arg, std::enable_if_t<std::is_same_v<std::decay_t<Arg>, std::string>, int> = 0>
 std::string to_str(const Arg &a) {
     return a;
 }
@@ -235,8 +234,7 @@ template <typename Arg, std::enable_if_t<std::is_same_v<std::decay_t<Arg>, const
 std::string to_str(const Arg &a) {
     return a ? std::string(a) : std::string("(null)");
 }
-template <std::size_t N>
-std::string to_str(const char (&a)[N]) {
+template <std::size_t N> std::string to_str(const char (&a)[N]) {
     return std::string(a, N - 1);
 }
 template <typename Arg, std::enable_if_t<std::is_integral_v<std::decay_t<Arg>>, int> = 0>
@@ -270,8 +268,7 @@ inline void append_literal(std::string &out, const char *&p) {
     out.append(p, static_cast<std::size_t>(open - p));
     p = open;
 }
-template <typename Arg>
-void append_one(std::string &out, const char *&p, Arg &&arg) {
+template <typename Arg> void append_one(std::string &out, const char *&p, Arg &&arg) {
     append_literal(out, p);
     if (*p == '{') {
         const char *close = std::strchr(p + 1, '}');
@@ -286,15 +283,13 @@ void append_one(std::string &out, const char *&p, Arg &&arg) {
         }
     }
 }
-template <typename... Args>
-void append_all(std::string &out, const char *&p, Args &&...args) {
+template <typename... Args> void append_all(std::string &out, const char *&p, Args &&...args) {
     (detail_print::append_one(out, p, std::forward<Args>(args)), ...);
     append_literal(out, p);
 }
 } // namespace detail_print
 
-template <typename... Args>
-inline void println(const char *fmt, const Args &...args) {
+template <typename... Args> inline void println(const char *fmt, const Args &...args) {
     std::string out;
     const char *p = fmt;
     if constexpr (sizeof...(Args) > 0) {

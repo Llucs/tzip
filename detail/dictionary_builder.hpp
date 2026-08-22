@@ -71,8 +71,7 @@ inline constexpr std::size_t k_training_block_size = 64u * 1024u;
 // is stored in the dictionary header for provenance.
 [[nodiscard]] inline dictionary_data
 build_from(const std::vector<tzip::span<const std::byte>> &corpus,
-           std::size_t window_size = k_default_window,
-           std::uint32_t hash_bits = 16) {
+           std::size_t window_size = k_default_window, std::uint32_t hash_bits = 16) {
     dictionary_data d{};
     if (window_size == 0 || window_size > k_max_dictionary_window) {
         return d;
@@ -99,8 +98,7 @@ build_from(const std::vector<tzip::span<const std::byte>> &corpus,
         if (!chunk.empty()) {
             std::size_t keep = std::min(chunk.size(), window_size);
             d.corpus_tail.insert(d.corpus_tail.end(),
-                                 chunk.end() - static_cast<std::ptrdiff_t>(keep),
-                                 chunk.end());
+                                 chunk.end() - static_cast<std::ptrdiff_t>(keep), chunk.end());
         }
     }
     if (d.corpus_tail.size() > window_size) {

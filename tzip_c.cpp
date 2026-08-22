@@ -19,7 +19,6 @@
 #include "tzip_c.h"
 #include "tzip.hpp"
 
-
 #include <cstdlib>
 #include <cstring>
 #ifndef TZIP_NO_ARCHIVE
@@ -96,17 +95,14 @@ namespace {
     return TZIP_C_DECOMPRESSION_FAILED;
 }
 
-template <typename T>
-[[nodiscard]] tzip_c_result to_c_result(const tzip::result<T> &r) noexcept {
+template <typename T> [[nodiscard]] tzip_c_result to_c_result(const tzip::result<T> &r) noexcept {
     if (r) {
         return {TZIP_C_OK, 0, 0};
     }
-    return {to_c(r.error()), r.error().block_index(),
-            r.error().has_block_index() ? 1 : 0};
+    return {to_c(r.error()), r.error().block_index(), r.error().has_block_index() ? 1 : 0};
 }
 
-[[nodiscard]] tzip::compress_settings
-to_settings(const tzip_c_settings *in) noexcept {
+[[nodiscard]] tzip::compress_settings to_settings(const tzip_c_settings *in) noexcept {
     tzip::compress_settings s = tzip::k_settings_normal;
     if (in == nullptr) {
         return s;
@@ -175,16 +171,15 @@ to_settings(const tzip_c_settings *in) noexcept {
     return s;
 }
 
-[[nodiscard]] tzip::result<tzip::dictionary::dictionary_data>
-load_dict(const char *dict_file) {
+[[nodiscard]] tzip::result<tzip::dictionary::dictionary_data> load_dict(const char *dict_file) {
     if (dict_file == nullptr) {
         return tzip::unexpected{tzip::error{tzip::error_code::invalid_argument}};
     }
     return tzip::dictionary::load_dictionary(std::filesystem::path{dict_file});
 }
 
-[[nodiscard]] std::vector<std::byte>
-read_file(const std::filesystem::path &path, tzip_c_error &out_error) {
+[[nodiscard]] std::vector<std::byte> read_file(const std::filesystem::path &path,
+                                               tzip_c_error &out_error) {
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in) {
         out_error = TZIP_C_FILE_NOT_FOUND;
@@ -193,8 +188,7 @@ read_file(const std::filesystem::path &path, tzip_c_error &out_error) {
     const auto size = static_cast<std::size_t>(in.tellg());
     in.seekg(0, std::ios::beg);
     std::vector<std::byte> data(size);
-    in.read(reinterpret_cast<char *>(data.data()),
-            static_cast<std::streamsize>(size));
+    in.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(size));
     if (!in) {
         out_error = TZIP_C_IO_ERROR;
         return {};
@@ -225,9 +219,8 @@ void own(std::vector<std::byte> vec, tzip_c_output &out) noexcept {
                                         const tzip_c_settings *settings,
                                         tzip_c_output &out) noexcept {
     try {
-        auto res = tzip::compress(
-            tzip::span<const std::byte>(src.data(), src.size()),
-            to_settings(settings));
+        auto res = tzip::compress(tzip::span<const std::byte>(src.data(), src.size()),
+                                  to_settings(settings));
         if (!res) {
             out = {nullptr, 0, to_c(res.error()), 0, 0};
             return TZIP_C_OK; // function-level failure reports via out
@@ -243,13 +236,11 @@ void own(std::vector<std::byte> vec, tzip_c_output &out) noexcept {
     }
 }
 
-[[nodiscard]] tzip_c_error
-decompress_buf(const std::vector<std::byte> &src,
-               const tzip::dictionary::dictionary_data *dict,
-               tzip_c_output &out) noexcept {
+[[nodiscard]] tzip_c_error decompress_buf(const std::vector<std::byte> &src,
+                                          const tzip::dictionary::dictionary_data *dict,
+                                          tzip_c_output &out) noexcept {
     try {
-        auto res = tzip::decompress(
-            tzip::span<const std::byte>(src.data(), src.size()), dict);
+        auto res = tzip::decompress(tzip::span<const std::byte>(src.data(), src.size()), dict);
         if (!res) {
             out = {nullptr, 0, to_c(res.error()), res.error().block_index(),
                    res.error().has_block_index() ? 1 : 0};
@@ -266,8 +257,7 @@ decompress_buf(const std::vector<std::byte> &src,
     }
 }
 
-[[nodiscard]] std::vector<std::byte>
-take_output(tzip_c_output &out) noexcept {
+[[nodiscard]] std::vector<std::byte> take_output(tzip_c_output &out) noexcept {
     std::vector<std::byte> data;
     if (out.data != nullptr && out.size != 0) {
         data.assign(static_cast<std::byte *>(out.data),
@@ -281,9 +271,8 @@ take_output(tzip_c_output &out) noexcept {
     return data;
 }
 
-[[nodiscard]] tzip_c_error
-write_file_bytes(const std::filesystem::path &path,
-                 const std::vector<std::byte> &data) noexcept {
+[[nodiscard]] tzip_c_error write_file_bytes(const std::filesystem::path &path,
+                                            const std::vector<std::byte> &data) noexcept {
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     if (!out) {
         return TZIP_C_IO_ERROR;
@@ -379,16 +368,14 @@ const char *tzip_c_error_message(tzip_c_error error) {
     return "unknown error";
 }
 
-tzip_c_output tzip_c_compress(const void *input, size_t input_size,
-                              tzip_c_preset preset) {
+tzip_c_output tzip_c_compress(const void *input, size_t input_size, tzip_c_preset preset) {
     tzip_c_output out{nullptr, 0, TZIP_C_OK, 0, 0};
     if (input == nullptr && input_size != 0) {
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     tzip_c_settings s{};
     s.preset = preset;
     (void)compress_buf(src, &s, out);
@@ -401,9 +388,8 @@ tzip_c_output tzip_c_decompress(const void *input, size_t input_size) {
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     (void)decompress_buf(src, nullptr, out);
     return out;
 }
@@ -415,9 +401,8 @@ tzip_c_output tzip_c_compress_settings(const void *input, size_t input_size,
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     (void)compress_buf(src, settings, out);
     return out;
 }
@@ -429,9 +414,8 @@ tzip_c_output tzip_c_decompress_settings(const void *input, size_t input_size,
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     (void)settings; // reserved: advanced settings route through the dict APIs
     (void)decompress_buf(src, nullptr, out);
     return out;
@@ -465,8 +449,7 @@ tzip_c_result tzip_c_compress_file(const char *in_file, const char *out_file,
     return {TZIP_C_OK, 0, 0};
 }
 
-tzip_c_result tzip_c_decompress_file(const char *in_file,
-                                     const char *out_file) {
+tzip_c_result tzip_c_decompress_file(const char *in_file, const char *out_file) {
     if (in_file == nullptr || out_file == nullptr) {
         return {TZIP_C_INVALID_ARGUMENT, 0, 0};
     }
@@ -491,24 +474,20 @@ tzip_c_result tzip_c_decompress_file(const char *in_file,
     return {TZIP_C_OK, 0, 0};
 }
 
-tzip_c_result tzip_c_pack_settings(const char *archive_path,
-                                   const char *path,
+tzip_c_result tzip_c_pack_settings(const char *archive_path, const char *path,
                                    const tzip_c_settings *settings) {
     if (archive_path == nullptr || path == nullptr) {
         return {TZIP_C_INVALID_ARGUMENT, 0, 0};
     }
     std::error_code ec;
-    const bool exists =
-        std::filesystem::exists(std::filesystem::path{path}, ec) && !ec;
+    const bool exists = std::filesystem::exists(std::filesystem::path{path}, ec) && !ec;
     if (!exists) {
         return {TZIP_C_FILE_NOT_FOUND, 0, 0};
     }
     try {
-        tzip::compress_settings cs =
-            settings ? to_settings(settings) : tzip::k_settings_normal;
+        tzip::compress_settings cs = settings ? to_settings(settings) : tzip::k_settings_normal;
         auto r = tzip::pack(std::filesystem::path{archive_path},
-                            std::vector<std::filesystem::path>{
-                                std::filesystem::path{path}},
+                            std::vector<std::filesystem::path>{std::filesystem::path{path}},
                             std::move(cs));
         if (!r) {
             return to_c_result(r);
@@ -525,14 +504,13 @@ tzip_c_result tzip_c_pack(const char *archive_path, const char *path) {
     return tzip_c_pack_settings(archive_path, path, nullptr);
 }
 
-tzip_c_result tzip_c_unpack(const char *archive_path,
-                            const char *output_dir, size_t *entries_out) {
+tzip_c_result tzip_c_unpack(const char *archive_path, const char *output_dir, size_t *entries_out) {
     if (archive_path == nullptr || output_dir == nullptr) {
         return {TZIP_C_INVALID_ARGUMENT, 0, 0};
     }
     try {
-        auto r = tzip::unpack(std::filesystem::path{archive_path},
-                              std::filesystem::path{output_dir});
+        auto r =
+            tzip::unpack(std::filesystem::path{archive_path}, std::filesystem::path{output_dir});
         if (!r) {
             return to_c_result(r);
         }
@@ -547,8 +525,7 @@ tzip_c_result tzip_c_unpack(const char *archive_path,
     }
 }
 
-tzip_c_result tzip_c_train(const char *out_file,
-                           const char *const corpus_files[],
+tzip_c_result tzip_c_train(const char *out_file, const char *const corpus_files[],
                            size_t corpus_count) {
     if (out_file == nullptr || (corpus_files == nullptr && corpus_count > 0)) {
         return {TZIP_C_INVALID_ARGUMENT, 0, 0};
@@ -587,17 +564,15 @@ tzip_c_result tzip_c_train(const char *out_file,
     return {TZIP_C_OK, 0, 0};
 }
 
-tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size,
-                                   const char *dict_file,
+tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size, const char *dict_file,
                                    tzip_c_preset preset) {
     tzip_c_output out{nullptr, 0, TZIP_C_OK, 0, 0};
     if (input == nullptr && input_size != 0) {
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     auto dict = load_dict(dict_file);
     if (!dict) {
         out.error = to_c(dict.error());
@@ -608,9 +583,8 @@ tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size,
     try {
         tzip::compress_settings cs = to_settings(&s);
         cs.dictionary = *dict;
-        auto res = tzip::compress(
-            tzip::span<const std::byte>(src.data(), src.size()),
-            std::move(cs));
+        auto res =
+            tzip::compress(tzip::span<const std::byte>(src.data(), src.size()), std::move(cs));
         if (!res) {
             out.error = to_c(res.error());
             return out;
@@ -626,16 +600,14 @@ tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size,
     }
 }
 
-tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size,
-                                     const char *dict_file) {
+tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size, const char *dict_file) {
     tzip_c_output out{nullptr, 0, TZIP_C_OK, 0, 0};
     if (input == nullptr && input_size != 0) {
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     auto dict = load_dict(dict_file);
     if (!dict) {
         out.error = to_c(dict.error());
@@ -649,9 +621,9 @@ tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size,
 // Streaming API
 // ---------------------------------------------------------------------------
 
-tzip_c_stream *tzip_c_stream_compress_open(
-    tzip_c_preset preset,
-    void (*sink_cb)(void *ctx, const void *data, size_t size), void *ctx) {
+tzip_c_stream *
+tzip_c_stream_compress_open(tzip_c_preset preset,
+                            void (*sink_cb)(void *ctx, const void *data, size_t size), void *ctx) {
     if (sink_cb == nullptr) {
         return nullptr;
     }
@@ -660,8 +632,7 @@ tzip_c_stream *tzip_c_stream_compress_open(
     tzip::compress_settings cs = to_settings(&s);
     try {
         auto *handle = new c_compressor_handle{};
-        handle->compressor = tzip::stream_compressor(std::move(cs),
-                                                     &handle->sink);
+        handle->compressor = tzip::stream_compressor(std::move(cs), &handle->sink);
         handle->callback = sink_cb;
         handle->ctx = ctx;
         handle->watermark = 0;
@@ -676,15 +647,13 @@ tzip_c_stream *tzip_c_stream_compress_open(
 static void drain_compressor_sink(c_compressor_handle *handle) noexcept {
     const auto now = handle->sink.size();
     if (now > handle->watermark) {
-        handle->callback(handle->ctx,
-                         handle->sink.data() + handle->watermark,
+        handle->callback(handle->ctx, handle->sink.data() + handle->watermark,
                          now - handle->watermark);
         handle->watermark = now;
     }
 }
 
-int tzip_c_stream_write(tzip_c_stream *stream, const void *data,
-                        size_t size) {
+int tzip_c_stream_write(tzip_c_stream *stream, const void *data, size_t size) {
     if (stream == nullptr || (data == nullptr && size != 0)) {
         return static_cast<int>(TZIP_C_INVALID_ARGUMENT);
     }
@@ -693,8 +662,7 @@ int tzip_c_stream_write(tzip_c_stream *stream, const void *data,
         return static_cast<int>(TZIP_C_INVALID_STATE);
     }
     auto *handle = reinterpret_cast<c_compressor_handle *>(stream);
-    const auto input_span = tzip::span<const std::byte>(
-        static_cast<const std::byte *>(data), size);
+    const auto input_span = tzip::span<const std::byte>(static_cast<const std::byte *>(data), size);
     auto r = handle->compressor.write(input_span);
     if (!r) {
         return static_cast<int>(to_c(r.error()));
@@ -720,8 +688,9 @@ tzip_c_result tzip_c_stream_flush(tzip_c_stream *stream) {
     return {TZIP_C_OK, 0, 0};
 }
 
-tzip_c_stream *tzip_c_stream_decompress_open(
-    void (*sink_cb)(void *ctx, const void *data, size_t size), void *ctx) {
+tzip_c_stream *tzip_c_stream_decompress_open(void (*sink_cb)(void *ctx, const void *data,
+                                                             size_t size),
+                                             void *ctx) {
     if (sink_cb == nullptr) {
         return nullptr;
     }
@@ -735,8 +704,7 @@ tzip_c_stream *tzip_c_stream_decompress_open(
     }
 }
 
-int tzip_c_stream_read(tzip_c_stream *stream, const void *data,
-                       size_t size) {
+int tzip_c_stream_read(tzip_c_stream *stream, const void *data, size_t size) {
     if (stream == nullptr || (data == nullptr && size != 0)) {
         return static_cast<int>(TZIP_C_INVALID_ARGUMENT);
     }
@@ -745,8 +713,8 @@ int tzip_c_stream_read(tzip_c_stream *stream, const void *data,
         return static_cast<int>(TZIP_C_INVALID_STATE);
     }
     auto *handle = reinterpret_cast<c_decompressor_handle *>(stream);
-    auto r = handle->stream.write(tzip::span<const std::byte>(
-        static_cast<const std::byte *>(data), size));
+    auto r = handle->stream.write(
+        tzip::span<const std::byte>(static_cast<const std::byte *>(data), size));
     if (!r) {
         return static_cast<int>(to_c(r.error()));
     }

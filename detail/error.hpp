@@ -62,8 +62,7 @@ namespace tzip {
 // on aliases is not yet available, we wrap the unexpected type in a
 // concrete class so that `tzip::unexpected{error{}}` call sites deduce
 // correctly across all toolchains.
-template <typename E>
-class unexpected : public TZIP_EXPECTED_IN_NAMESPACE::unexpected<E> {
+template <typename E> class unexpected : public TZIP_EXPECTED_IN_NAMESPACE::unexpected<E> {
   public:
     constexpr unexpected() noexcept = default;
     constexpr unexpected(const E &e) noexcept(std::is_nothrow_copy_constructible_v<E>)
@@ -72,8 +71,7 @@ class unexpected : public TZIP_EXPECTED_IN_NAMESPACE::unexpected<E> {
         : TZIP_EXPECTED_IN_NAMESPACE::unexpected<E>(std::move(e)) {}
     using TZIP_EXPECTED_IN_NAMESPACE::unexpected<E>::error;
 };
-template <typename E>
-unexpected(E) -> unexpected<E>;
+template <typename E> unexpected(E) -> unexpected<E>;
 
 enum class error_code : std::uint8_t {
     ok = 0,
@@ -106,8 +104,8 @@ class error {
   public:
     constexpr error() noexcept = default;
     constexpr explicit error(error_code c) noexcept : code_{c} {}
-    constexpr error(error_code c, std::size_t block) noexcept : code_{c}, block_index_{block},
-                                                                has_block_{true} {}
+    constexpr error(error_code c, std::size_t block) noexcept
+        : code_{c}, block_index_{block}, has_block_{true} {}
 
     [[nodiscard]] constexpr error_code code() const noexcept {
         return code_;
@@ -205,8 +203,7 @@ class error {
     bool has_block_{false};
 };
 
-template <typename T>
-using expected = TZIP_EXPECTED_IN_NAMESPACE::expected<T, error>;
+template <typename T> using expected = TZIP_EXPECTED_IN_NAMESPACE::expected<T, error>;
 
 // result<T> is the public error type used across the whole API.
 template <typename T> using result = expected<T>;

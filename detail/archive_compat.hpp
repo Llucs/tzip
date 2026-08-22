@@ -159,7 +159,8 @@ read_central_index_v1(tzip::span<const std::byte> data, std::size_t offset, std:
     entries.reserve(count);
     std::size_t pos = offset + 12u;
     std::uint32_t expected_crc = le::load_u32(data, offset + size - 4u);
-    std::uint32_t crc = crc32::compute_best(tzip::span<const std::byte>(data.data() + offset, size - 4u));
+    std::uint32_t crc =
+        crc32::compute_best(tzip::span<const std::byte>(data.data() + offset, size - 4u));
     if (crc != expected_crc) {
         return tzip::unexpected{error{error_code::checksum_mismatch}};
     }

@@ -125,7 +125,8 @@ build_lengths(tzip::span<const std::uint64_t> frequencies, std::uint16_t max_len
     }
     if (symbols.empty())
         return lengths;
-    std::stable_sort(symbols.begin(), symbols.end(), [&](std::size_t a, std::size_t b) { return frequencies[a] < frequencies[b]; });
+    std::stable_sort(symbols.begin(), symbols.end(),
+                     [&](std::size_t a, std::size_t b) { return frequencies[a] < frequencies[b]; });
     if (symbols.size() == 1u) {
         lengths[symbols[0]] = 1;
         return lengths;
@@ -328,8 +329,7 @@ build_lengths(tzip::span<const std::uint64_t> frequencies, std::uint16_t max_len
                 // depth... no: shallow the MOST frequent = last index.
                 std::size_t target = n;
                 for (std::size_t k = n; k-- > 0;) {
-                    if (leaf_depth[k] > 1u &&
-                        (target == n || leaf_depth[k] > leaf_depth[target]))
+                    if (leaf_depth[k] > 1u && (target == n || leaf_depth[k] > leaf_depth[target]))
                         target = k;
                 }
                 if (target == n)

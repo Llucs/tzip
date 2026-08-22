@@ -22,8 +22,7 @@ namespace tzip {
 // Minimal optional stand-in for pre-C++17 environments. On modern dialects
 // tzip::optional is just an alias for std::optional, so the API never
 // changes between builds.
-template <typename T>
-class optional {
+template <typename T> class optional {
   public:
     constexpr optional() noexcept : engaged_{false} {}
 
@@ -39,13 +38,11 @@ class optional {
             new (&storage_) T(std::move(*other.ptr()));
     }
 
-    optional(const T &value) noexcept(std::is_nothrow_copy_constructible_v<T>)
-        : engaged_{true} {
+    optional(const T &value) noexcept(std::is_nothrow_copy_constructible_v<T>) : engaged_{true} {
         new (&storage_) T(value);
     }
 
-    optional(T &&value) noexcept(std::is_nothrow_move_constructible_v<T>)
-        : engaged_{true} {
+    optional(T &&value) noexcept(std::is_nothrow_move_constructible_v<T>) : engaged_{true} {
         new (&storage_) T(std::move(value));
     }
 

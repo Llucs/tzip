@@ -216,6 +216,6 @@ int main(int argc, char **argv) {
     }
     f.write(reinterpret_cast<const char *>(out.data()), static_cast<std::streamsize>(out.size()));
     tzip::println("wrote v1.0 archive {} ({} entries, {} bytes)", argv[1], entries.size(),
-                 out.size());
+                  out.size());
     return 0;
 }

@@ -24,8 +24,7 @@ template <typename T> using span = std::span<T>;
 namespace tzip {
 
 #if defined(__cpp_lib_bitops) && (__cpp_lib_bitops >= 201907L)
-template <typename T>
-[[nodiscard]] constexpr int bit_width(T x) noexcept {
+template <typename T> [[nodiscard]] constexpr int bit_width(T x) noexcept {
     return std::bit_width(x);
 }
 #endif
@@ -34,8 +33,7 @@ template <typename T>
 // Minimal contiguous view used by the core when tzip::span is unavailable.
 // The core only needs read access (operator[], range-for, size, data,
 // subspan), so mutation helpers are intentionally omitted.
-template <typename T>
-class span {
+template <typename T> class span {
   public:
     using element_type = T;
     using value_type = std::remove_cv_t<T>;
@@ -55,15 +53,13 @@ class span {
     constexpr span(pointer first, pointer last) noexcept
         : data_{first}, size_{static_cast<size_type>(last - first)} {}
 
-    template <std::size_t N>
-    constexpr span(T (&arr)[N]) noexcept : data_{arr}, size_{N} {}
+    template <std::size_t N> constexpr span(T (&arr)[N]) noexcept : data_{arr}, size_{N} {}
 
     template <std::size_t N>
     constexpr span(std::array<value_type, N> &arr) noexcept : data_{arr.data()}, size_{N} {}
 
     template <std::size_t N>
-    constexpr span(const std::array<value_type, N> &arr) noexcept
-        : data_{arr.data()}, size_{N} {}
+    constexpr span(const std::array<value_type, N> &arr) noexcept : data_{arr.data()}, size_{N} {}
 
     constexpr span(std::vector<std::remove_const_t<T>> &vec) noexcept
         : data_{vec.data()}, size_{vec.size()} {}
@@ -71,8 +67,7 @@ class span {
     constexpr span(const std::vector<std::remove_const_t<T>> &vec) noexcept
         : data_{vec.data()}, size_{vec.size()} {}
 
-    constexpr span(const span &other) noexcept
-        : data_{other.data()}, size_{other.size()} {}
+    constexpr span(const span &other) noexcept : data_{other.data()}, size_{other.size()} {}
 
     constexpr reference operator[](size_type idx) const noexcept {
         return data_[idx];
@@ -147,40 +142,35 @@ class span {
 
 // Deduction guides so `span{vec}` / `span{ptr, n}` compile on older dialects
 // the same way tzip::span's CTAD does.
-template <typename T>
-span(std::vector<T> &) -> span<T>;
-template <typename T>
-span(const std::vector<T> &) -> span<const T>;
-template <typename T, std::size_t N>
-span(T (&)[N]) -> span<T>;
-template <typename T, std::size_t N>
-span(std::array<T, N> &) -> span<T>;
-template <typename T, std::size_t N>
-span(const std::array<T, N> &) -> span<const T>;
-template <typename T>
-span(T *, std::size_t) -> span<T>;
-template <typename T>
-span(T *, T *) -> span<T>;
+template <typename T> span(std::vector<T> &) -> span<T>;
+template <typename T> span(const std::vector<T> &) -> span<const T>;
+template <typename T, std::size_t N> span(T (&)[N]) -> span<T>;
+template <typename T, std::size_t N> span(std::array<T, N> &) -> span<T>;
+template <typename T, std::size_t N> span(const std::array<T, N> &) -> span<const T>;
+template <typename T> span(T *, std::size_t) -> span<T>;
+template <typename T> span(T *, T *) -> span<T>;
 
-template <typename T>
-span<T> make_span(T *data, std::size_t size) noexcept {
+template <typename T> span<T> make_span(T *data, std::size_t size) noexcept {
     return span<T>(data, size);
 }
 
 #if !defined(__cpp_lib_bitops) || (__cpp_lib_bitops < 201907L)
 // bit_width polyfill for C++17/C++14.
 // Returns the smallest number of bits needed to represent the value.
-template <typename T>
-[[nodiscard]] constexpr int bit_width(T x) noexcept {
+template <typename T> [[nodiscard]] constexpr int bit_width(T x) noexcept {
     static_assert(std::is_unsigned_v<T>, "bit_width requires unsigned type");
-    if (x == 0) return 0;
+    if (x == 0)
+        return 0;
 #if defined(__GNUC__) || defined(__clang__)
     if constexpr (sizeof(T) <= sizeof(unsigned int)) {
-        return static_cast<int>(std::numeric_limits<unsigned int>::digits - __builtin_clz(static_cast<unsigned int>(x)));
+        return static_cast<int>(std::numeric_limits<unsigned int>::digits -
+                                __builtin_clz(static_cast<unsigned int>(x)));
     } else if constexpr (sizeof(T) <= sizeof(unsigned long)) {
-        return static_cast<int>(std::numeric_limits<unsigned long>::digits - __builtin_clzl(static_cast<unsigned long>(x)));
+        return static_cast<int>(std::numeric_limits<unsigned long>::digits -
+                                __builtin_clzl(static_cast<unsigned long>(x)));
     } else {
-        return static_cast<int>(std::numeric_limits<unsigned long long>::digits - __builtin_clzll(static_cast<unsigned long long>(x)));
+        return static_cast<int>(std::numeric_limits<unsigned long long>::digits -
+                                __builtin_clzll(static_cast<unsigned long long>(x)));
     }
 #else
     int bits = 0;

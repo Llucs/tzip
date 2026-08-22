@@ -132,9 +132,8 @@ inline constexpr std::uint32_t k_collision_threshold = 10;
     std::uint64_t total_collisions = 0;
     std::uint32_t regions = 0;
     for (std::uint32_t r = 0; r < k_probe_region_count; ++r) {
-        const std::size_t off =
-            (input.size() - k_probe_region_bytes) * r /
-            std::max<std::uint32_t>(1u, k_probe_region_count - 1u);
+        const std::size_t off = (input.size() - k_probe_region_bytes) * r /
+                                std::max<std::uint32_t>(1u, k_probe_region_count - 1u);
         tzip::span<const std::byte> region = input.subspan(off, k_probe_region_bytes);
         total_variety += byte_variety(region);
         total_collisions += hash_collisions(region, settings.hash_bits);

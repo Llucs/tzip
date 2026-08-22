@@ -75,8 +75,7 @@ class archive_writer {
     archive_writer(archive_writer &&other) noexcept
         : settings_{std::move(other.settings_)}, stream_{std::move(other.stream_)},
           path_{std::move(other.path_)}, entries_{std::move(other.entries_)},
-          body_bytes_{other.body_bytes_},
-          finalized_{other.finalized_} {}
+          body_bytes_{other.body_bytes_}, finalized_{other.finalized_} {}
 
     [[nodiscard]] result<void> open(const std::filesystem::path &path) {
         close();
@@ -116,8 +115,8 @@ class archive_writer {
         // guards against.
         if (std::filesystem::is_symlink(disk_path)) {
             std::string target = std::filesystem::read_symlink(disk_path).string();
-            std::string name = archive_name.empty() ? disk_path.filename().string()
-                                                    : std::string(archive_name);
+            std::string name =
+                archive_name.empty() ? disk_path.filename().string() : std::string(archive_name);
             std::uint64_t mtime = 0;
             std::error_code e_mtime;
             auto mtime_file = std::filesystem::last_write_time(disk_path, e_mtime);
@@ -193,9 +192,9 @@ class archive_writer {
     // rejected rather than followed or dereferenced, so packing a tree
     // cannot escape the requested root through a link cycle or an absolute
     // symlink target.
-    [[nodiscard]] result<void>
-    add_directory(const std::filesystem::path &dir,
-                  std::string_view archive_prefix = {}, bool follow_symlinks = false) {
+    [[nodiscard]] result<void> add_directory(const std::filesystem::path &dir,
+                                             std::string_view archive_prefix = {},
+                                             bool follow_symlinks = false) {
         if (finalized_ || !stream_.is_open()) {
             return tzip::unexpected{error{error_code::invalid_state}};
         }
@@ -223,9 +222,8 @@ class archive_writer {
             bool is_symlink;
         };
         std::vector<member> members;
-        auto collect = [&members, follow_symlinks](
-                           const std::filesystem::path &p,
-                           auto &self) -> result<void> {
+        auto collect = [&members, follow_symlinks](const std::filesystem::path &p,
+                                                   auto &self) -> result<void> {
             std::error_code e;
             if (std::filesystem::is_symlink(p, e) && !e) {
                 if (!follow_symlinks) {
@@ -277,15 +275,13 @@ class archive_writer {
         if (!c)
             return c;
 
-        std::stable_sort(members.begin(), members.end(),
-                         [](const member &a, const member &b) {
-                             return a.canonical < b.canonical;
-                         });
+        std::stable_sort(members.begin(), members.end(), [](const member &a, const member &b) {
+            return a.canonical < b.canonical;
+        });
         for (const auto &m : members) {
             const auto &p = m.canonical;
             std::error_code e;
-            std::string rel =
-                std::filesystem::path(p).lexically_relative(canonical_dir).string();
+            std::string rel = std::filesystem::path(p).lexically_relative(canonical_dir).string();
             // Weakly-canonical paths never carry `.` components, but guard
             // against platform surprises before they reach the validator.
             if (!utf8::is_valid(rel) || !utf8::is_safe_name(rel)) {
@@ -410,8 +406,7 @@ class archive_writer {
                 std::size_t window = static_cast<std::size_t>(
                     std::min<std::uint64_t>(remaining, settings_.block_size));
                 pending.push_back({tzip::span<const std::byte>(data.data() + pos, window),
-                                   window == remaining,
-                                   static_cast<std::uint64_t>(pos)});
+                                   window == remaining, static_cast<std::uint64_t>(pos)});
                 pos += window;
                 remaining -= window;
             }
@@ -441,9 +436,10 @@ class archive_writer {
             futs.reserve(pending.size());
             for (const auto &p : pending) {
                 if (pool.enabled()) {
-                    futs.push_back(pool.submit([p, compress_one]() -> result<std::vector<std::byte>> {
-                        return compress_one(p);
-                    }));
+                    futs.push_back(
+                        pool.submit([p, compress_one]() -> result<std::vector<std::byte>> {
+                            return compress_one(p);
+                        }));
                 } else {
                     futs.push_back({});
                     auto direct = compress_one(p);
@@ -611,9 +607,9 @@ class archive_writer {
 
     // Compresses one window. All-zero windows become sparse zero blocks
     // (v1.8); everything else goes through the ordinary codec.
-        [[nodiscard]] result<std::vector<std::byte>>
-    compress_window(tzip::span<const std::byte> window, bool is_last,
-                    std::uint64_t out_offset = 0u) {
+    [[nodiscard]] result<std::vector<std::byte>> compress_window(tzip::span<const std::byte> window,
+                                                                 bool is_last,
+                                                                 std::uint64_t out_offset = 0u) {
         if (is_zero_window(window)) {
             // A sparse block carries no payload; the 13-byte header stores
             // the crc32 of the zero run it decodes to.
@@ -627,8 +623,7 @@ class archive_writer {
     // bits (0120000), so extract() can recreate the link instead of a
     // regular file. Legacy readers see an ordinary entry containing the
     // target string and extract it as a regular file — harmless.
-    [[nodiscard]] result<void> add_symlink(std::string_view name,
-                                           const std::string &link_target,
+    [[nodiscard]] result<void> add_symlink(std::string_view name, const std::string &link_target,
                                            std::uint64_t mtime_ns) {
         std::uint32_t mode = (0120000u | 0777u) & 0xFFFFu;
         tzip::span<const std::byte> target_bytes(
@@ -850,9 +845,10 @@ class archive_reader {
             std::uint32_t blocks_seen = 0;
             std::uint64_t scan_pos = data_pos;
             while (scan_pos + block_header_len <= bidx_pos) {
-                const std::uint8_t type = std::to_integer<std::uint8_t>(
-                    view[static_cast<std::size_t>(scan_pos)]);
-                std::uint32_t comp = le::load_u32(view, static_cast<std::size_t>(scan_pos) + comp_off);
+                const std::uint8_t type =
+                    std::to_integer<std::uint8_t>(view[static_cast<std::size_t>(scan_pos)]);
+                std::uint32_t comp =
+                    le::load_u32(view, static_cast<std::size_t>(scan_pos) + comp_off);
                 std::uint32_t uncomp =
                     le::load_u32(view, static_cast<std::size_t>(scan_pos) + uncomp_off);
                 std::uint32_t stored_crc =
@@ -918,14 +914,15 @@ class archive_reader {
         const std::size_t prefix_len = dictionary_prefix_size();
         out.resize(static_cast<std::size_t>(entry.size));
 
-        auto decode_one = [this, &view, &layout, is_v1, prefix_len](std::size_t index)
-                              -> result<std::pair<std::vector<std::byte>, bool>> {
+        auto decode_one =
+            [this, &view, &layout, is_v1,
+             prefix_len](std::size_t index) -> result<std::pair<std::vector<std::byte>, bool>> {
             const auto &b = layout[index];
             block_decoder dec;
             std::vector<std::byte> block_out;
             if (has_dictionary()) {
                 dec.load_prefix(tzip::span<const std::byte>(dict_->corpus_tail.data(),
-                                                           dict_->corpus_tail.size()));
+                                                            dict_->corpus_tail.size()));
             }
             // v1.8 filtered archives: the decoder strips the filter marker
             // and inverts the transform so the restored bytes pass the
@@ -936,9 +933,9 @@ class archive_reader {
             for (std::size_t k = 0; k < index; ++k) {
                 block_out_off += static_cast<std::uint64_t>(layout[k].uncomp);
             }
-            auto r = dec.decode(view.subspan(b.offset, static_cast<std::size_t>(b.total)), 0u,
-                                block_out, false, true, is_v1 ? 1u : 0u, archive_filter(),
-                                block_out_off);
+            auto r =
+                dec.decode(view.subspan(b.offset, static_cast<std::size_t>(b.total)), 0u, block_out,
+                           false, true, is_v1 ? 1u : 0u, archive_filter(), block_out_off);
             if (!r) {
                 error e = r.error();
                 if (!e.has_block_index())
@@ -972,9 +969,8 @@ class archive_reader {
         // accumulated destination offset; their CRC was verified during the
         // layout scan. Only compressed blocks pay for the decoder and the
         // pool.
-        auto copy_stored = [&view, this, &layout, &out, block_header_len](std::size_t index,
-                                                                          std::size_t dst_off)
-                               -> result<void> {
+        auto copy_stored = [&view, this, &layout, &out, block_header_len](
+                               std::size_t index, std::size_t dst_off) -> result<void> {
             const auto &b = layout[index];
             const std::size_t comp = static_cast<std::size_t>(b.total) - block_header_len;
             auto raw = view.subspan(static_cast<std::size_t>(b.offset) + block_header_len, comp);
@@ -996,10 +992,9 @@ class archive_reader {
                     return tzip::unexpected{error{error_code::corrupt_data, index}};
                 }
                 auto restored =
-                    apply_filter(raw.subspan(1u), want, true,
-                                 static_cast<std::uint64_t>(dst_off));
-                if (crc32::compute_best(tzip::span<const std::byte>(restored.data(), restored.size())) !=
-                    b.stored_crc) {
+                    apply_filter(raw.subspan(1u), want, true, static_cast<std::uint64_t>(dst_off));
+                if (crc32::compute_best(tzip::span<const std::byte>(
+                        restored.data(), restored.size())) != b.stored_crc) {
                     return tzip::unexpected{error{error_code::checksum_mismatch, index}};
                 }
                 std::copy(restored.begin(), restored.end(),
@@ -1015,8 +1010,8 @@ class archive_reader {
         // serial and parallel paths: verify the marker, invert the filter
         // and check the CRC over the restored bytes.
         auto restore_stored = [&view, this, &layout, block_header_len](
-                                  const on_disk_block &b, std::size_t index)
-                                  -> result<std::vector<std::byte>> {
+                                  const on_disk_block &b,
+                                  std::size_t index) -> result<std::vector<std::byte>> {
             const std::size_t comp = static_cast<std::size_t>(b.total) - block_header_len;
             auto raw = view.subspan(static_cast<std::size_t>(b.offset) + block_header_len, comp);
             std::uint64_t stored_out_off = 0u;
@@ -1043,8 +1038,8 @@ class archive_reader {
                 return tzip::unexpected{error{error_code::corrupt_data}};
             }
             auto restored = apply_filter(raw.subspan(1u), want, true, stored_out_off);
-            if (crc32::compute_best(tzip::span<const std::byte>(restored.data(), restored.size())) !=
-                b.stored_crc) {
+            if (crc32::compute_best(tzip::span<const std::byte>(restored.data(),
+                                                                restored.size())) != b.stored_crc) {
                 return tzip::unexpected{error{error_code::checksum_mismatch}};
             }
             return restored;
@@ -1069,7 +1064,8 @@ class archive_reader {
                 if (!r->second)
                     return tzip::unexpected{error{error_code::checksum_mismatch, i}};
                 std::copy(r->first.begin() + static_cast<std::ptrdiff_t>(prefix_len),
-                          r->first.begin() + static_cast<std::ptrdiff_t>(prefix_len + layout[i].uncomp),
+                          r->first.begin() +
+                              static_cast<std::ptrdiff_t>(prefix_len + layout[i].uncomp),
                           out.data() + static_cast<std::ptrdiff_t>(dst_off));
                 dst_off += layout[i].uncomp;
             }
@@ -1077,14 +1073,17 @@ class archive_reader {
             // The futures stay aligned with layout indices: stored blocks
             // leave an empty optional so the collection pass walks blocks
             // and futures in lockstep.
-            std::vector<tzip::optional<std::future<result<std::pair<std::vector<std::byte>, bool>>>>> futs;
+            std::vector<
+                tzip::optional<std::future<result<std::pair<std::vector<std::byte>, bool>>>>>
+                futs;
             futs.resize(layout.size());
             std::vector<std::future<result<std::vector<std::byte>>>> stored_futs;
             for (std::size_t i = 0; i < layout.size(); ++i) {
                 if (!layout[i].is_stored) {
-                    futs[i] = pool.submit([i, decode_one]() -> result<std::pair<std::vector<std::byte>, bool>> {
-                        return decode_one(i);
-                    });
+                    futs[i] = pool.submit(
+                        [i, decode_one]() -> result<std::pair<std::vector<std::byte>, bool>> {
+                            return decode_one(i);
+                        });
                 } else {
                     // Stored payloads are CRC-checked (and, in v1.8
                     // filtered archives, marker-stripped and inverse-
@@ -1092,9 +1091,10 @@ class archive_reader {
                     // copied into the entry buffer in the collection
                     // pass below, exactly like the compressed blocks.
                     const auto &sb = layout[i];
-                    stored_futs.push_back(pool.submit([sb, i, restore_stored]() -> result<std::vector<std::byte>> {
-                        return restore_stored(sb, i);
-                    }));
+                    stored_futs.push_back(
+                        pool.submit([sb, i, restore_stored]() -> result<std::vector<std::byte>> {
+                            return restore_stored(sb, i);
+                        }));
                 }
             }
             std::size_t dst_off = 0;
@@ -1116,7 +1116,8 @@ class archive_reader {
                 if (!r->second)
                     return tzip::unexpected{error{error_code::checksum_mismatch, i}};
                 std::copy(r->first.begin() + static_cast<std::ptrdiff_t>(prefix_len),
-                          r->first.begin() + static_cast<std::ptrdiff_t>(prefix_len + layout[i].uncomp),
+                          r->first.begin() +
+                              static_cast<std::ptrdiff_t>(prefix_len + layout[i].uncomp),
                           out.data() + static_cast<std::ptrdiff_t>(dst_off));
                 dst_off += layout[i].uncomp;
             }
@@ -1125,7 +1126,8 @@ class archive_reader {
         if (out.size() != entry.size) {
             return tzip::unexpected{error{error_code::corrupt_data}};
         }
-        if (crc32::compute_best(tzip::span<const std::byte>(out.data(), out.size())) != entry.crc32) {
+        if (crc32::compute_best(tzip::span<const std::byte>(out.data(), out.size())) !=
+            entry.crc32) {
             return tzip::unexpected{error{error_code::checksum_mismatch}};
         }
 
@@ -1141,25 +1143,22 @@ class archive_reader {
             // contiguously after them. The 1.1 central index does not
             // record the per-entry block count, so the on-disk index is
             // read here to locate its end precisely.
-            auto on_disk_index = archive_serial::read_block_index(
-                view, static_cast<std::size_t>(bidx_pos));
+            auto on_disk_index =
+                archive_serial::read_block_index(view, static_cast<std::size_t>(bidx_pos));
             if (!on_disk_index) {
                 return tzip::unexpected{on_disk_index.error()};
             }
-            const std::size_t index_bytes =
-                4u + on_disk_index->size() * k_block_index_entry;
-            if (static_cast<std::uint64_t>(bidx_pos) + index_bytes + k_entry_sha256_size > data_.size()) {
+            const std::size_t index_bytes = 4u + on_disk_index->size() * k_block_index_entry;
+            if (static_cast<std::uint64_t>(bidx_pos) + index_bytes + k_entry_sha256_size >
+                data_.size()) {
                 return tzip::unexpected{error{error_code::unexpected_end_of_data}};
             }
             std::array<std::uint8_t, 32> stored_digest{};
-            const std::size_t digest_off =
-                static_cast<std::size_t>(bidx_pos) + index_bytes;
+            const std::size_t digest_off = static_cast<std::size_t>(bidx_pos) + index_bytes;
             for (std::size_t i = 0; i < 32u; ++i) {
-                stored_digest[i] = std::to_integer<std::uint8_t>(
-                    data_[digest_off + i]);
+                stored_digest[i] = std::to_integer<std::uint8_t>(data_[digest_off + i]);
             }
-            if (compute_sha256(
-                    tzip::span<const std::byte>(out.data(), out.size())) !=
+            if (compute_sha256(tzip::span<const std::byte>(out.data(), out.size())) !=
                 stored_digest) {
                 return tzip::unexpected{error{error_code::checksum_mismatch}};
             }
@@ -1239,25 +1238,24 @@ class archive_reader {
             // decoder exactly like the extraction path.
             if (has_dictionary()) {
                 dec.load_prefix(tzip::span<const std::byte>(dict_->corpus_tail.data(),
-                                                           dict_->corpus_tail.size()));
+                                                            dict_->corpus_tail.size()));
             }
             auto r = dec.decode(
                 view.subspan(static_cast<std::size_t>(data_pos), static_cast<std::size_t>(total)),
-                0u, block_out, true, true, is_v1 ? 1u : 0u, archive_filter(),
-                repair_block_out_off);
+                0u, block_out, true, true, is_v1 ? 1u : 0u, archive_filter(), repair_block_out_off);
             // The block's own CRC covers only its payload, so verify the
             // freshly decoded slice without the prefix.
-            bool crc_ok = r.has_value() &&
-                          block_out.size() >= repair_prefix_len + uncomp &&
+            bool crc_ok = r.has_value() && block_out.size() >= repair_prefix_len + uncomp &&
                           crc32::compute_best(tzip::span<const std::byte>(
                               block_out.data() + repair_prefix_len, uncomp)) == stored_crc;
             block_repair_report::block_status status{index, crc_ok,
                                                      static_cast<std::uint64_t>(uncomp),
                                                      static_cast<std::uint64_t>(block_out.size())};
             if (crc_ok) {
-                report.recovered.insert(report.recovered.end(),
-                                        block_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len),
-                                        block_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len + uncomp));
+                report.recovered.insert(
+                    report.recovered.end(),
+                    block_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len),
+                    block_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len + uncomp));
             } else if (rebuild) {
                 // The certified decode failed, but the header and Huffman
                 // trees may still be intact: run the best-effort recovery
@@ -1268,24 +1266,21 @@ class archive_reader {
                 std::vector<std::byte> rebuild_out;
                 if (has_dictionary()) {
                     dec.load_prefix(tzip::span<const std::byte>(dict_->corpus_tail.data(),
-                                                               dict_->corpus_tail.size()));
+                                                                dict_->corpus_tail.size()));
                 }
                 std::size_t rebuild_decoded = dec.decode_recover(
                     view.subspan(static_cast<std::size_t>(data_pos),
                                  static_cast<std::size_t>(total)),
-                    0u, rebuild_out, is_v1 ? 1u : 0u,
-                    static_cast<std::size_t>(uncomp), archive_filter(),
-                    repair_block_out_off);
+                    0u, rebuild_out, is_v1 ? 1u : 0u, static_cast<std::size_t>(uncomp),
+                    archive_filter(), repair_block_out_off);
                 if (rebuild_decoded > 0u && rebuild_out.size() > repair_prefix_len) {
-                    const std::size_t salvage_len =
-                        std::min<std::size_t>(rebuild_out.size() - repair_prefix_len,
-                                              static_cast<std::size_t>(uncomp));
-                    report.recovered.insert(report.recovered.end(),
-                                            rebuild_out.begin() +
-                                                static_cast<std::ptrdiff_t>(repair_prefix_len),
-                                            rebuild_out.begin() +
-                                                static_cast<std::ptrdiff_t>(repair_prefix_len +
-                                                                          salvage_len));
+                    const std::size_t salvage_len = std::min<std::size_t>(
+                        rebuild_out.size() - repair_prefix_len, static_cast<std::size_t>(uncomp));
+                    report.recovered.insert(
+                        report.recovered.end(),
+                        rebuild_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len),
+                        rebuild_out.begin() +
+                            static_cast<std::ptrdiff_t>(repair_prefix_len + salvage_len));
                     status.recovered_bytes = static_cast<std::uint64_t>(salvage_len);
                     status.partial = true;
                 }
@@ -1338,8 +1333,7 @@ class archive_reader {
         if ((entry.mode & 0170000u) == 0120000u) {
             std::filesystem::remove(canonical_target, ec);
             std::filesystem::create_symlink(
-                std::string(reinterpret_cast<const char *>(bytes.data()),
-                            bytes.size()),
+                std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()),
                 canonical_target, ec);
             if (ec)
                 return tzip::unexpected{error{error_code::io_error}};

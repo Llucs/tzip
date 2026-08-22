@@ -58,7 +58,8 @@ inline constexpr std::uint32_t k_version_v1_1 = 0x00010001u;
 //               block_count(4)+mtime_ns(8)+mode(4)+name_hash(8)+crc32(4)+size(8).
 //   footer      24 B - sig(8)+index_offset(8)+index_size(8)+archive_size(8); no CRCs.
 inline constexpr std::size_t k_v1_header_size = 32u;
-inline constexpr std::size_t k_v1_footer_size = 32u; // magic(8)+index_offset(8)+index_size(8)+archive_size(8); no CRCs.
+inline constexpr std::size_t k_v1_footer_size =
+    32u; // magic(8)+index_offset(8)+index_size(8)+archive_size(8); no CRCs.
 inline constexpr std::size_t k_v1_block_header_size = 16u;
 inline constexpr std::size_t k_v1_entry_header_fixed = 0u; // no local headers in 1.0
 inline constexpr std::size_t k_v1_block_comp_offset = 2u;

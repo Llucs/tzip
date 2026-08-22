@@ -13,4 +13,5 @@ BreakBeforeBraces: Attach
 PointerAlignment: Right
 SpaceAfterCStyleCast: false
 Standard: Latest
+SortIncludes: Never
 ...

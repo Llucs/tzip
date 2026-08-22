@@ -13,13 +13,13 @@
 // specific modules from the translation unit, reducing compilation time
 // and binary size when only a subset of TZIP is needed.
 #ifdef TZIP_NO_ARCHIVE
-# define TZIP_DETAIL_ARCHIVE_HPP
+#define TZIP_DETAIL_ARCHIVE_HPP
 #endif
 #ifdef TZIP_NO_DICTIONARY
-# define TZIP_DETAIL_DICTIONARY_HPP
+#define TZIP_DETAIL_DICTIONARY_HPP
 #endif
 #ifdef TZIP_NO_STREAMING
-# define TZIP_DETAIL_STREAMING_HPP
+#define TZIP_DETAIL_STREAMING_HPP
 #endif
 
 #include <algorithm>
@@ -33,30 +33,10 @@
 #include <limits>
 #include <cstdio>
 
-
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // =====================================================================
 // --- print_compat.hpp ---
@@ -85,15 +65,15 @@ namespace tzip {
 template <typename... Args> inline void println(std::format_string<Args...> fmt, Args &&...args) {
     std::println(std::move(fmt), std::forward<Args>(args)...);
 }
-template <typename... Args> inline void println(std::ostream &stream, std::format_string<Args...> fmt,
-                                                Args &&...args) {
+template <typename... Args>
+inline void println(std::ostream &stream, std::format_string<Args...> fmt, Args &&...args) {
     std::println(stream, std::move(fmt), std::forward<Args>(args)...);
 }
 inline void println() {
     std::print("\n");
 }
-template <typename... Args> inline void println(std::FILE *stream, std::format_string<Args...> fmt,
-                                                Args &&...args) {
+template <typename... Args>
+inline void println(std::FILE *stream, std::format_string<Args...> fmt, Args &&...args) {
     std::println(stream, std::move(fmt), std::forward<Args>(args)...);
 }
 inline void println(std::FILE *) {
@@ -112,15 +92,15 @@ inline void println() {
 template <typename... Args> inline void println(std::string_view fmt, Args &&...args) {
     std::cout << std::vformat(fmt, std::make_format_args(args...)) << '\n';
 }
-template <typename... Args> inline void println(std::ostream &stream, std::string_view fmt,
-                                                Args &&...args) {
+template <typename... Args>
+inline void println(std::ostream &stream, std::string_view fmt, Args &&...args) {
     stream << std::vformat(fmt, std::make_format_args(args...)) << '\n';
 }
 inline void println(std::FILE * /*stream*/) {
     std::cout << '\n';
 }
-template <typename... Args> inline void println(std::FILE *stream, std::string_view fmt,
-                                                Args &&...args) {
+template <typename... Args>
+inline void println(std::FILE *stream, std::string_view fmt, Args &&...args) {
     std::fputs(std::vformat(fmt, std::make_format_args(args...)).c_str(),
                stream == stderr ? stderr : stdout);
     std::fputc('\n', stream == stderr ? stderr : stdout);
@@ -246,8 +226,7 @@ inline void format_into(std::string &out, const char *spec, std::size_t spec_len
 // the final catch-all. This replaces std::to_string, which does not accept
 // string-like arguments.
 namespace detail_print {
-template <typename Arg,
-          std::enable_if_t<std::is_same_v<std::decay_t<Arg>, std::string>, int> = 0>
+template <typename Arg, std::enable_if_t<std::is_same_v<std::decay_t<Arg>, std::string>, int> = 0>
 std::string to_str(const Arg &a) {
     return a;
 }
@@ -262,8 +241,7 @@ template <typename Arg, std::enable_if_t<std::is_same_v<std::decay_t<Arg>, const
 std::string to_str(const Arg &a) {
     return a ? std::string(a) : std::string("(null)");
 }
-template <std::size_t N>
-std::string to_str(const char (&a)[N]) {
+template <std::size_t N> std::string to_str(const char (&a)[N]) {
     return std::string(a, N - 1);
 }
 template <typename Arg, std::enable_if_t<std::is_integral_v<std::decay_t<Arg>>, int> = 0>
@@ -297,8 +275,7 @@ inline void append_literal(std::string &out, const char *&p) {
     out.append(p, static_cast<std::size_t>(open - p));
     p = open;
 }
-template <typename Arg>
-void append_one(std::string &out, const char *&p, Arg &&arg) {
+template <typename Arg> void append_one(std::string &out, const char *&p, Arg &&arg) {
     append_literal(out, p);
     if (*p == '{') {
         const char *close = std::strchr(p + 1, '}');
@@ -313,15 +290,13 @@ void append_one(std::string &out, const char *&p, Arg &&arg) {
         }
     }
 }
-template <typename... Args>
-void append_all(std::string &out, const char *&p, Args &&...args) {
+template <typename... Args> void append_all(std::string &out, const char *&p, Args &&...args) {
     (detail_print::append_one(out, p, std::forward<Args>(args)), ...);
     append_literal(out, p);
 }
 } // namespace detail_print
 
-template <typename... Args>
-inline void println(const char *fmt, const Args &...args) {
+template <typename... Args> inline void println(const char *fmt, const Args &...args) {
     std::string out;
     const char *p = fmt;
     if constexpr (sizeof...(Args) > 0) {
@@ -367,8 +342,6 @@ inline void println(std::FILE *stream, const char *fmt, const Args &...args) {
 } // namespace tzip
 #endif // C++17 fallback
 
-
-
 // =====================================================================
 // --- span_compat.hpp ---
 // ===============================================================================
@@ -389,8 +362,7 @@ template <typename T> using span = std::span<T>;
 namespace tzip {
 
 #if defined(__cpp_lib_bitops) && (__cpp_lib_bitops >= 201907L)
-template <typename T>
-[[nodiscard]] constexpr int bit_width(T x) noexcept {
+template <typename T> [[nodiscard]] constexpr int bit_width(T x) noexcept {
     return std::bit_width(x);
 }
 #endif
@@ -399,8 +371,7 @@ template <typename T>
 // Minimal contiguous view used by the core when tzip::span is unavailable.
 // The core only needs read access (operator[], range-for, size, data,
 // subspan), so mutation helpers are intentionally omitted.
-template <typename T>
-class span {
+template <typename T> class span {
   public:
     using element_type = T;
     using value_type = std::remove_cv_t<T>;
@@ -420,15 +391,13 @@ class span {
     constexpr span(pointer first, pointer last) noexcept
         : data_{first}, size_{static_cast<size_type>(last - first)} {}
 
-    template <std::size_t N>
-    constexpr span(T (&arr)[N]) noexcept : data_{arr}, size_{N} {}
+    template <std::size_t N> constexpr span(T (&arr)[N]) noexcept : data_{arr}, size_{N} {}
 
     template <std::size_t N>
     constexpr span(std::array<value_type, N> &arr) noexcept : data_{arr.data()}, size_{N} {}
 
     template <std::size_t N>
-    constexpr span(const std::array<value_type, N> &arr) noexcept
-        : data_{arr.data()}, size_{N} {}
+    constexpr span(const std::array<value_type, N> &arr) noexcept : data_{arr.data()}, size_{N} {}
 
     constexpr span(std::vector<std::remove_const_t<T>> &vec) noexcept
         : data_{vec.data()}, size_{vec.size()} {}
@@ -436,8 +405,7 @@ class span {
     constexpr span(const std::vector<std::remove_const_t<T>> &vec) noexcept
         : data_{vec.data()}, size_{vec.size()} {}
 
-    constexpr span(const span &other) noexcept
-        : data_{other.data()}, size_{other.size()} {}
+    constexpr span(const span &other) noexcept : data_{other.data()}, size_{other.size()} {}
 
     constexpr reference operator[](size_type idx) const noexcept {
         return data_[idx];
@@ -512,40 +480,35 @@ class span {
 
 // Deduction guides so `span{vec}` / `span{ptr, n}` compile on older dialects
 // the same way tzip::span's CTAD does.
-template <typename T>
-span(std::vector<T> &) -> span<T>;
-template <typename T>
-span(const std::vector<T> &) -> span<const T>;
-template <typename T, std::size_t N>
-span(T (&)[N]) -> span<T>;
-template <typename T, std::size_t N>
-span(std::array<T, N> &) -> span<T>;
-template <typename T, std::size_t N>
-span(const std::array<T, N> &) -> span<const T>;
-template <typename T>
-span(T *, std::size_t) -> span<T>;
-template <typename T>
-span(T *, T *) -> span<T>;
+template <typename T> span(std::vector<T> &) -> span<T>;
+template <typename T> span(const std::vector<T> &) -> span<const T>;
+template <typename T, std::size_t N> span(T (&)[N]) -> span<T>;
+template <typename T, std::size_t N> span(std::array<T, N> &) -> span<T>;
+template <typename T, std::size_t N> span(const std::array<T, N> &) -> span<const T>;
+template <typename T> span(T *, std::size_t) -> span<T>;
+template <typename T> span(T *, T *) -> span<T>;
 
-template <typename T>
-span<T> make_span(T *data, std::size_t size) noexcept {
+template <typename T> span<T> make_span(T *data, std::size_t size) noexcept {
     return span<T>(data, size);
 }
 
 #if !defined(__cpp_lib_bitops) || (__cpp_lib_bitops < 201907L)
 // bit_width polyfill for C++17/C++14.
 // Returns the smallest number of bits needed to represent the value.
-template <typename T>
-[[nodiscard]] constexpr int bit_width(T x) noexcept {
+template <typename T> [[nodiscard]] constexpr int bit_width(T x) noexcept {
     static_assert(std::is_unsigned_v<T>, "bit_width requires unsigned type");
-    if (x == 0) return 0;
+    if (x == 0)
+        return 0;
 #if defined(__GNUC__) || defined(__clang__)
     if constexpr (sizeof(T) <= sizeof(unsigned int)) {
-        return static_cast<int>(std::numeric_limits<unsigned int>::digits - __builtin_clz(static_cast<unsigned int>(x)));
+        return static_cast<int>(std::numeric_limits<unsigned int>::digits -
+                                __builtin_clz(static_cast<unsigned int>(x)));
     } else if constexpr (sizeof(T) <= sizeof(unsigned long)) {
-        return static_cast<int>(std::numeric_limits<unsigned long>::digits - __builtin_clzl(static_cast<unsigned long>(x)));
+        return static_cast<int>(std::numeric_limits<unsigned long>::digits -
+                                __builtin_clzl(static_cast<unsigned long>(x)));
     } else {
-        return static_cast<int>(std::numeric_limits<unsigned long long>::digits - __builtin_clzll(static_cast<unsigned long long>(x)));
+        return static_cast<int>(std::numeric_limits<unsigned long long>::digits -
+                                __builtin_clzll(static_cast<unsigned long long>(x)));
     }
 #else
     int bits = 0;
@@ -561,8 +524,6 @@ template <typename T>
 #endif // !__cpp_lib_span
 
 } // namespace tzip
-
-
 
 // =====================================================================
 // --- expected.hpp ---
@@ -590,15 +551,12 @@ namespace detail_exp {
 #if defined(__cpp_lib_constexpr_dynamic_alloc) && (__cpp_lib_constexpr_dynamic_alloc >= 201907L)
 // C++20 onward provides std::construct_at directly; delegate to it so the
 // fallback keeps working without adding another dependency.
-template <typename T, typename... Args>
-constexpr T *construct_at(T *ptr, Args &&...args) {
+template <typename T, typename... Args> constexpr T *construct_at(T *ptr, Args &&...args) {
     return std::construct_at(ptr, std::forward<Args>(args)...);
 }
 #else
-template <typename T, typename... Args>
-constexpr T *construct_at(T *ptr, Args &&...args) {
-    return static_cast<T *>(::new (static_cast<void *>(ptr))
-                                 T(std::forward<Args>(args)...));
+template <typename T, typename... Args> constexpr T *construct_at(T *ptr, Args &&...args) {
+    return static_cast<T *>(::new (static_cast<void *>(ptr)) T(std::forward<Args>(args)...));
 }
 #endif
 
@@ -652,8 +610,9 @@ namespace detail_exp {
 
 // Value storage: when T is void there is no value storage at all.
 template <typename T, typename E, bool IsVoid = std::is_void_v<T>> struct value_storage {
-    alignas((alignof(T) < alignof(E)) ? alignof(E) : alignof(T))
-        char data[(sizeof(T) < sizeof(E)) ? sizeof(E) : sizeof(T)]{};
+    alignas((alignof(T) < alignof(E))
+                ? alignof(E)
+                : alignof(T)) char data[(sizeof(T) < sizeof(E)) ? sizeof(E) : sizeof(T)]{};
 
     void destroy_value() noexcept {
         std::launder(reinterpret_cast<T *>(data))->~T();
@@ -731,8 +690,8 @@ template <typename T, typename E> class expected {
             storage_.construct_default_value();
     }
 
-    expected(const expected &other) noexcept(
-        std::is_nothrow_copy_constructible_v<T> && std::is_nothrow_copy_constructible_v<E>)
+    expected(const expected &other) noexcept(std::is_nothrow_copy_constructible_v<T> &&
+                                             std::is_nothrow_copy_constructible_v<E>)
         : has_value_{other.has_value_} {
         if (has_value_)
             storage_.construct_value(*other.value_ptr());
@@ -740,8 +699,8 @@ template <typename T, typename E> class expected {
             storage_.construct_error(other.error());
     }
 
-    expected(expected &&other) noexcept(
-        std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_constructible_v<E>)
+    expected(expected &&other) noexcept(std::is_nothrow_move_constructible_v<T> &&
+                                        std::is_nothrow_move_constructible_v<E>)
         : has_value_{other.has_value_} {
         if (has_value_)
             storage_.construct_value(std::move(*other.value_ptr()));
@@ -749,19 +708,16 @@ template <typename T, typename E> class expected {
             storage_.construct_error(std::move(other.error()));
     }
 
-    template <typename U = T,
-              std::enable_if_t<std::is_constructible_v<T, U> && !std::is_same_v<std::decay_t<U>,
-                                                                                expected>,
-                               int> = 0>
-    expected(U &&value) noexcept(std::is_nothrow_constructible_v<T, U>)
-        : has_value_{true} {
+    template <typename U = T, std::enable_if_t<std::is_constructible_v<T, U> &&
+                                                   !std::is_same_v<std::decay_t<U>, expected>,
+                                               int> = 0>
+    expected(U &&value) noexcept(std::is_nothrow_constructible_v<T, U>) : has_value_{true} {
         storage_.construct_value(std::forward<U>(value));
     }
 
-    template <typename G = E,
-              std::enable_if_t<std::is_constructible_v<E, G> && !std::is_same_v<std::decay_t<G>,
-                                                                                unexpected<G>>,
-                               int> = 0>
+    template <typename G = E, std::enable_if_t<std::is_constructible_v<E, G> &&
+                                                   !std::is_same_v<std::decay_t<G>, unexpected<G>>,
+                                               int> = 0>
     expected(unexpected<G> const &err) noexcept(std::is_nothrow_constructible_v<E, G>)
         : has_value_{false} {
         storage_.construct_error(err.error());
@@ -777,16 +733,16 @@ template <typename T, typename E> class expected {
         destroy();
     }
 
-    expected &operator=(const expected &other) noexcept(
-        std::is_nothrow_copy_assignable_v<T> && std::is_nothrow_copy_assignable_v<E>) {
+    expected &operator=(const expected &other) noexcept(std::is_nothrow_copy_assignable_v<T> &&
+                                                        std::is_nothrow_copy_assignable_v<E>) {
         if (this == &other)
             return *this;
         assign_copy(other);
         return *this;
     }
 
-    expected &operator=(expected &&other) noexcept(
-        std::is_nothrow_move_assignable_v<T> && std::is_nothrow_move_assignable_v<E>) {
+    expected &operator=(expected &&other) noexcept(std::is_nothrow_move_assignable_v<T> &&
+                                                   std::is_nothrow_move_assignable_v<E>) {
         if (this == &other)
             return *this;
         assign_move(std::move(other));
@@ -900,10 +856,9 @@ template <typename E> class expected<void, E> {
             storage_.construct_error(std::move(other.error()));
     }
 
-    template <typename G = E,
-              std::enable_if_t<std::is_constructible_v<E, G> && !std::is_same_v<std::decay_t<G>,
-                                                                                unexpected<G>>,
-                               int> = 0>
+    template <typename G = E, std::enable_if_t<std::is_constructible_v<E, G> &&
+                                                   !std::is_same_v<std::decay_t<G>, unexpected<G>>,
+                                               int> = 0>
     expected(unexpected<G> const &err) noexcept(std::is_nothrow_constructible_v<E, G>)
         : has_value_{false} {
         storage_.construct_error(err.error());
@@ -987,8 +942,6 @@ template <typename E> class expected<void, E> {
 } // namespace fallback
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- error.hpp ---
 // ===============================================================================
@@ -1020,8 +973,7 @@ namespace tzip {
 // on aliases is not yet available, we wrap the unexpected type in a
 // concrete class so that `tzip::unexpected{error{}}` call sites deduce
 // correctly across all toolchains.
-template <typename E>
-class unexpected : public TZIP_EXPECTED_IN_NAMESPACE::unexpected<E> {
+template <typename E> class unexpected : public TZIP_EXPECTED_IN_NAMESPACE::unexpected<E> {
   public:
     constexpr unexpected() noexcept = default;
     constexpr unexpected(const E &e) noexcept(std::is_nothrow_copy_constructible_v<E>)
@@ -1030,8 +982,7 @@ class unexpected : public TZIP_EXPECTED_IN_NAMESPACE::unexpected<E> {
         : TZIP_EXPECTED_IN_NAMESPACE::unexpected<E>(std::move(e)) {}
     using TZIP_EXPECTED_IN_NAMESPACE::unexpected<E>::error;
 };
-template <typename E>
-unexpected(E) -> unexpected<E>;
+template <typename E> unexpected(E) -> unexpected<E>;
 
 enum class error_code : std::uint8_t {
     ok = 0,
@@ -1064,8 +1015,8 @@ class error {
   public:
     constexpr error() noexcept = default;
     constexpr explicit error(error_code c) noexcept : code_{c} {}
-    constexpr error(error_code c, std::size_t block) noexcept : code_{c}, block_index_{block},
-                                                                has_block_{true} {}
+    constexpr error(error_code c, std::size_t block) noexcept
+        : code_{c}, block_index_{block}, has_block_{true} {}
 
     [[nodiscard]] constexpr error_code code() const noexcept {
         return code_;
@@ -1163,8 +1114,7 @@ class error {
     bool has_block_{false};
 };
 
-template <typename T>
-using expected = TZIP_EXPECTED_IN_NAMESPACE::expected<T, error>;
+template <typename T> using expected = TZIP_EXPECTED_IN_NAMESPACE::expected<T, error>;
 
 // result<T> is the public error type used across the whole API.
 template <typename T> using result = expected<T>;
@@ -1178,8 +1128,6 @@ namespace std {
 template <> struct is_error_code_enum<tzip::error_code> : std::true_type {};
 
 } // namespace std
-
-
 
 // =====================================================================
 // --- version.hpp ---
@@ -1198,7 +1146,8 @@ inline constexpr std::string_view k_version_string = "1.11.2";
 inline constexpr std::uint32_t k_version_major = 1;
 inline constexpr std::uint32_t k_version_minor = 11;
 inline constexpr std::uint32_t k_version_patch = 2;
-inline constexpr std::uint32_t k_version_code = (k_version_major << 16u) | (k_version_minor << 8u) | k_version_patch;
+inline constexpr std::uint32_t k_version_code =
+    (k_version_major << 16u) | (k_version_minor << 8u) | k_version_patch;
 
 inline constexpr std::string_view k_format_name = "TZIP";
 inline constexpr std::string_view k_format_extension = ".tzip";
@@ -1219,7 +1168,9 @@ inline constexpr std::string_view k_format_description =
     "entries that preserve sparse files and symbolic links "
     "(v1.8) and a PCLMULQDQ (x86-64) / ARM CRC32B SIMD CRC-32 "
     "path with bit-cost match tie-breaking in the LZ77 parser "
-"(v1.10), real C++17 compatibility via polyfills, a standalone CLI in the single-header distribution, and the optimized LZ77 encoder (v1.11), with critical audit fixes for security, portability, and Python bindings (v1.11.2)";
+    "(v1.10), real C++17 compatibility via polyfills, a standalone CLI in the single-header "
+    "distribution, and the optimized LZ77 encoder (v1.11), with critical audit fixes for security, "
+    "portability, and Python bindings (v1.11.2)";
 
 // Limits
 inline constexpr std::size_t k_max_block_uncompressed = 1u << 24; // 16 MiB per block
@@ -1253,9 +1204,6 @@ inline constexpr std::uint16_t k_raw_distance_bits = 22;
 
 } // namespace tzip
 
-
-
-
 // =====================================================================
 // --- le.hpp ---
 // ===============================================================================
@@ -1271,13 +1219,13 @@ namespace tzip {
 namespace le {
 
 [[nodiscard]] inline std::uint16_t load_u16(tzip::span<const std::byte> data,
-                                               std::size_t offset) noexcept {
+                                            std::size_t offset) noexcept {
     return static_cast<std::uint16_t>(std::to_integer<std::uint16_t>(data[offset]) |
                                       (std::to_integer<std::uint16_t>(data[offset + 1u]) << 8u));
 }
 
 [[nodiscard]] inline std::uint32_t load_u32(tzip::span<const std::byte> data,
-                                               std::size_t offset) noexcept {
+                                            std::size_t offset) noexcept {
     return static_cast<std::uint32_t>(std::to_integer<std::uint32_t>(data[offset]) |
                                       (std::to_integer<std::uint32_t>(data[offset + 1u]) << 8u) |
                                       (std::to_integer<std::uint32_t>(data[offset + 2u]) << 16u) |
@@ -1285,7 +1233,7 @@ namespace le {
 }
 
 [[nodiscard]] inline std::uint64_t load_u64(tzip::span<const std::byte> data,
-                                               std::size_t offset) noexcept {
+                                            std::size_t offset) noexcept {
     return static_cast<std::uint64_t>(load_u32(data, offset)) |
            (static_cast<std::uint64_t>(load_u32(data, offset + 4u)) << 32u);
 }
@@ -1320,33 +1268,28 @@ inline void store_bytes(std::vector<std::byte> &out, std::string_view s) noexcep
 }
 
 inline void overwrite_u64(std::vector<std::byte> &out, std::size_t offset,
-                             std::uint64_t v) noexcept {
+                          std::uint64_t v) noexcept {
     for (int i = 0; i < 8; ++i) {
         out[offset + static_cast<std::size_t>(i)] =
             static_cast<std::byte>((v >> (8u * static_cast<std::uint32_t>(i))) & 0xFFu);
     }
 }
-inline void store_u16(std::vector<std::byte> &out, std::size_t offset,
-                         std::uint16_t v) noexcept {
+inline void store_u16(std::vector<std::byte> &out, std::size_t offset, std::uint16_t v) noexcept {
     out[offset] = static_cast<std::byte>(v & 0xFFu);
     out[offset + 1u] = static_cast<std::byte>((v >> 8u) & 0xFFu);
 }
-inline void store_u32(std::vector<std::byte> &out, std::size_t offset,
-                         std::uint32_t v) noexcept {
+inline void store_u32(std::vector<std::byte> &out, std::size_t offset, std::uint32_t v) noexcept {
     out[offset] = static_cast<std::byte>(v & 0xFFu);
     out[offset + 1u] = static_cast<std::byte>((v >> 8u) & 0xFFu);
     out[offset + 2u] = static_cast<std::byte>((v >> 16u) & 0xFFu);
     out[offset + 3u] = static_cast<std::byte>((v >> 24u) & 0xFFu);
 }
-inline void store_u64(std::vector<std::byte> &out, std::size_t offset,
-                         std::uint64_t v) noexcept {
+inline void store_u64(std::vector<std::byte> &out, std::size_t offset, std::uint64_t v) noexcept {
     store_u32(out, offset, static_cast<std::uint32_t>(v));
     store_u32(out, offset + 4u, static_cast<std::uint32_t>(v >> 32u));
 }
 } // namespace le
 } // namespace tzip
-
-
 
 // =====================================================================
 // --- crc32.hpp ---
@@ -1362,13 +1305,13 @@ inline void store_u64(std::vector<std::byte> &out, std::size_t offset,
 // AVX2 + PCLMUL on x86-64; AArch64 provides crc32b unconditionally).
 // Every path stays bitwise identical to the IEEE CRC-32 (Castagnoli/Zlib)
 // byte loop used across the TZIP wire format.
-#  if defined(__x86_64__) && defined(__PCLMUL__) && defined(__AVX2__)
-#    define TZIP_CRC32_PCLMULQDQ 1
-#    include <immintrin.h>
-#  elif defined(__aarch64__) && defined(__ARM_NEON)
-#    define TZIP_CRC32_CRC32B 1
-#    include <arm_acle.h>
-#  endif
+#if defined(__x86_64__) && defined(__PCLMUL__) && defined(__AVX2__)
+#define TZIP_CRC32_PCLMULQDQ 1
+#include <immintrin.h>
+#elif defined(__aarch64__) && defined(__ARM_NEON)
+#define TZIP_CRC32_CRC32B 1
+#include <arm_acle.h>
+#endif
 #endif
 
 namespace tzip {
@@ -1439,7 +1382,8 @@ constexpr std::uint64_t k_pclmul_barrett_hi = 0x00000001db710640ull;
 // PCLMUL initial state equivalent to the reflected 0xFFFFFFFF seed.
 constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
 
-[[nodiscard]] inline std::uint32_t pclmul_crc32(std::uint32_t crc, tzip::span<const std::byte> data) noexcept {
+[[nodiscard]] inline std::uint32_t pclmul_crc32(std::uint32_t crc,
+                                                tzip::span<const std::byte> data) noexcept {
     // Chained updates or tiny payloads fall back to the bitwise-identical
     // table loop (the complex initial-CRC fold is not needed on the hot path,
     // which always arrives with crc == 0 and length >= 64).
@@ -1453,7 +1397,7 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
     const __m128i barrett_k = _mm_set_epi64x(static_cast<long long>(k_pclmul_barrett_hi),
                                              static_cast<long long>(k_pclmul_barrett_lo));
 
-    const std::uint8_t* src = reinterpret_cast<const std::uint8_t*>(data.data());
+    const std::uint8_t *src = reinterpret_cast<const std::uint8_t *>(data.data());
     std::size_t n = data.size();
 
     __m128i crc0 = _mm_cvtsi32_si128(static_cast<int>(k_pclmul_init));
@@ -1465,7 +1409,7 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
     // rotate, then merge the freshly loaded block (zlib-ng main loop).
     std::size_t pos = 0;
     for (; pos + 16u <= n; pos += 16u) {
-        __m128i t0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(src + pos));
+        __m128i t0 = _mm_loadu_si128(reinterpret_cast<const __m128i *>(src + pos));
         __m128i folded = _mm_xor_si128(_mm_clmulepi64_si128(crc0, loop_k, 0x01),
                                        _mm_clmulepi64_si128(crc0, loop_k, 0x10));
         crc0 = crc1;
@@ -1475,7 +1419,7 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
     }
 
     // Fold the four 128-bit lanes into one using the merge constant.
-    auto merge_fold_fn = [&](const __m128i& v) {
+    auto merge_fold_fn = [&](const __m128i &v) {
         return _mm_xor_si128(_mm_clmulepi64_si128(v, merge_k, 0x01),
                              _mm_clmulepi64_si128(v, merge_k, 0x10));
     };
@@ -1500,7 +1444,7 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
         std::uint8_t part_buf[32];
         std::memset(part_buf, 0, sizeof(part_buf));
         std::memcpy(part_buf, src + pos, tail);
-        __m128i xmm_crc_part = _mm_loadu_si128(reinterpret_cast<const __m128i*>(part_buf));
+        __m128i xmm_crc_part = _mm_loadu_si128(reinterpret_cast<const __m128i *>(part_buf));
 
         __m128i part_aligned = _mm_shuffle_epi8(xmm_crc_part, xmm_shl);
         crc3 ^= part_aligned;
@@ -1522,10 +1466,11 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
 #endif // TZIP_CRC32_PCLMULQDQ
 
 #if defined(TZIP_CRC32_CRC32B)
-[[nodiscard]] inline std::uint32_t acle_crc32(std::uint32_t crc, tzip::span<const std::byte> data) noexcept {
+[[nodiscard]] inline std::uint32_t acle_crc32(std::uint32_t crc,
+                                              tzip::span<const std::byte> data) noexcept {
     crc ^= 0xFFFFFFFFu;
     std::size_t n = data.size();
-    const std::uint8_t* p = reinterpret_cast<const std::uint8_t*>(data.data());
+    const std::uint8_t *p = reinterpret_cast<const std::uint8_t *>(data.data());
     std::size_t i = 0;
     for (; i + 8u <= n; i += 8u) {
         std::uint64_t w;
@@ -1544,7 +1489,6 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
     return crc ^ 0xFFFFFFFFu;
 }
 #endif // TZIP_CRC32_CRC32B
-
 
 constexpr std::array<std::uint32_t, 256> make_braid_table(std::uint32_t lane) noexcept {
     std::array<std::uint32_t, 256> tab{};
@@ -1571,15 +1515,16 @@ inline constexpr std::array<std::uint32_t, 256> k_braid_6 = make_braid_table(6u)
 inline constexpr std::array<std::uint32_t, 256> k_braid_7 = make_braid_table(7u);
 
 [[nodiscard]] inline std::uint32_t fold_word(std::uint32_t crc,
-                                                tzip::span<const std::byte> word) noexcept {
+                                             tzip::span<const std::byte> word) noexcept {
     // word.size() == 8 by construction; the loop bound is a compile-time
     // constant in every call site.
     std::uint64_t w;
     std::memcpy(&w, word.data(), 8u);
     std::uint64_t v = crc ^ w;
     return k_braid_0[v & 0xFFu] ^ k_braid_1[(v >> 8u) & 0xFFu] ^ k_braid_2[(v >> 16u) & 0xFFu] ^
-           k_braid_3[(v >> 24u) & 0xFFu] ^ k_braid_4[(v >> 32u) & 0xFFu] ^ k_braid_5[(v >> 40u) & 0xFFu] ^
-           k_braid_6[(v >> 48u) & 0xFFu] ^ k_braid_7[(v >> 56u) & 0xFFu];
+           k_braid_3[(v >> 24u) & 0xFFu] ^ k_braid_4[(v >> 32u) & 0xFFu] ^
+           k_braid_5[(v >> 40u) & 0xFFu] ^ k_braid_6[(v >> 48u) & 0xFFu] ^
+           k_braid_7[(v >> 56u) & 0xFFu];
 }
 
 } // namespace detail
@@ -1593,7 +1538,8 @@ inline constexpr std::array<std::uint32_t, 256> k_braid_7 = make_braid_table(7u)
         i += 8u;
     }
     for (; i < data.size(); ++i) {
-        crc = k_table[static_cast<std::size_t>((crc ^ std::to_integer<std::uint8_t>(data[i])) & 0xFFu)] ^
+        crc = k_table[static_cast<std::size_t>((crc ^ std::to_integer<std::uint8_t>(data[i])) &
+                                               0xFFu)] ^
               (crc >> 8u);
     }
     return crc ^ 0xFFFFFFFFu;
@@ -1625,11 +1571,14 @@ inline constexpr std::array<std::uint32_t, 256> k_braid_7 = make_braid_table(7u)
 // is not worth it, and the pure byte loop wins on trivially small data.
 [[nodiscard]] inline std::uint32_t compute_best(tzip::span<const std::byte> data) noexcept {
 #if defined(TZIP_CRC32_PCLMULQDQ)
-    if (data.size() >= 64u) return detail::pclmul_crc32(0u, data);
-    if (data.size() >= 8u) return compute_fast(data);
+    if (data.size() >= 64u)
+        return detail::pclmul_crc32(0u, data);
+    if (data.size() >= 8u)
+        return compute_fast(data);
     return compute(data);
 #elif defined(TZIP_CRC32_CRC32B)
-    if (data.size() >= 8u) return detail::acle_crc32(0u, data);
+    if (data.size() >= 8u)
+        return detail::acle_crc32(0u, data);
     return compute(data);
 #else
     return data.size() >= 64u ? compute_fast(data) : compute(data);
@@ -1653,8 +1602,6 @@ inline constexpr std::array<std::uint32_t, 256> k_braid_7 = make_braid_table(7u)
 
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- hash.hpp ---
 // ===============================================================================
@@ -1677,8 +1624,6 @@ namespace hash {
 } // namespace hash
 
 } // namespace tzip
-
-
 
 // =====================================================================
 // --- bits.hpp ---
@@ -1711,13 +1656,14 @@ class bit_writer {
         : out_{&out}, borrowed_{true} {}
 
     constexpr void write_bits(std::uint32_t value, std::uint32_t count) noexcept {
-        if (count == 0) return;
+        if (count == 0)
+            return;
         if (out_ == nullptr) {
             std::uint32_t total = bit_pos_ + count;
             bit_pos_ = total & 7u;
             return;
         }
-        
+
         // Fast path for small bit counts: avoid the loop by pre-shifting.
         // Huffman symbols and extra bits are rarely more than 16 bits.
         for (std::uint32_t i = 0; i < count; ++i) {
@@ -1727,7 +1673,8 @@ class bit_writer {
 
     // Emit a Huffman code: the most significant bit of `code` goes first.
     constexpr void write_code(std::uint32_t code, std::uint32_t length) noexcept {
-        if (length == 0) return;
+        if (length == 0)
+            return;
         // MSB-first loop: Huffman codes are canonical, so bits are packed
         // starting from the most significant bit of the symbol code.
         for (std::uint32_t i = 0; i < length; ++i) {
@@ -1799,7 +1746,8 @@ class bit_reader {
     }
 
     [[nodiscard]] constexpr std::uint32_t read_bits(std::uint32_t count) noexcept {
-        if (count == 0) return 0;
+        if (count == 0)
+            return 0;
         // Optimized bit reader: read up to 24 bits at once using a sliding
         // window of bytes to avoid the bit-by-bit loop.
         std::uint32_t value = 0;
@@ -1857,8 +1805,6 @@ class bit_reader {
 } // namespace bits
 
 } // namespace tzip
-
-
 
 // =====================================================================
 // --- codes.hpp ---
@@ -1957,8 +1903,6 @@ encode(std::uint32_t distance) noexcept {
 
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- huffman.hpp ---
 // ===============================================================================
@@ -2053,7 +1997,8 @@ build_lengths(tzip::span<const std::uint64_t> frequencies, std::uint16_t max_len
     }
     if (symbols.empty())
         return lengths;
-    std::stable_sort(symbols.begin(), symbols.end(), [&](std::size_t a, std::size_t b) { return frequencies[a] < frequencies[b]; });
+    std::stable_sort(symbols.begin(), symbols.end(),
+                     [&](std::size_t a, std::size_t b) { return frequencies[a] < frequencies[b]; });
     if (symbols.size() == 1u) {
         lengths[symbols[0]] = 1;
         return lengths;
@@ -2256,8 +2201,7 @@ build_lengths(tzip::span<const std::uint64_t> frequencies, std::uint16_t max_len
                 // depth... no: shallow the MOST frequent = last index.
                 std::size_t target = n;
                 for (std::size_t k = n; k-- > 0;) {
-                    if (leaf_depth[k] > 1u &&
-                        (target == n || leaf_depth[k] > leaf_depth[target]))
+                    if (leaf_depth[k] > 1u && (target == n || leaf_depth[k] > leaf_depth[target]))
                         target = k;
                 }
                 if (target == n)
@@ -2409,13 +2353,10 @@ build_from_frequencies(tzip::span<const std::uint64_t> frequencies,
 
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- token.hpp ---
 // ===============================================================================
 #include <cstdint>
-
 
 namespace tzip {
 
@@ -2479,14 +2420,9 @@ namespace cost {
 
 } // namespace tzip
 
-
-
-
 // =====================================================================
 // --- dictionary.hpp ---
 // ===============================================================================
-
-
 
 #include <array>
 #include <cstdint>
@@ -2535,8 +2471,7 @@ inline constexpr std::array<std::uint8_t, 5> k_magic{'T', 'Z', 'C', 'D', 0x01};
 // variable tail and the trailing CRC.
 inline constexpr std::uint32_t k_dictionary_version = 1u;
 inline constexpr std::size_t k_lit_table_bytes = static_cast<std::size_t>(k_lit_alphabet) * 8u;
-inline constexpr std::size_t k_dist_table_bytes =
-    static_cast<std::size_t>(k_dist_alphabet) * 8u;
+inline constexpr std::size_t k_dist_table_bytes = static_cast<std::size_t>(k_dist_alphabet) * 8u;
 inline constexpr std::size_t k_dictionary_fixed_size =
     k_magic.size() + 4u + 4u + 4u + 4u + k_lit_table_bytes + k_dist_table_bytes; // 2601
 
@@ -2569,7 +2504,8 @@ struct dictionary_data {
         return tzip::unexpected{error{error_code::invalid_argument}};
     }
     if (dict.corpus_tail.empty() ||
-        dict.corpus_tail.size() > std::min<std::size_t>(dict.window_size, k_max_dictionary_window)) {
+        dict.corpus_tail.size() >
+            std::min<std::size_t>(dict.window_size, k_max_dictionary_window)) {
         return tzip::unexpected{error{error_code::invalid_argument}};
     }
     std::vector<std::byte> out;
@@ -2631,14 +2567,12 @@ struct dictionary_data {
         d.lit_freq[i] = le::load_u64(file, 21u + i * 8u);
     }
     for (std::size_t i = 0; i < k_dist_alphabet; ++i) {
-        d.dist_freq[i] =
-            le::load_u64(file, 21u + k_lit_table_bytes + i * 8u);
+        d.dist_freq[i] = le::load_u64(file, 21u + k_lit_table_bytes + i * 8u);
     }
     const std::size_t tail_off = 21u + k_lit_table_bytes + k_dist_table_bytes;
     d.corpus_tail.assign(file.data() + static_cast<std::ptrdiff_t>(tail_off),
                          file.data() + static_cast<std::ptrdiff_t>(tail_off + tail_size));
-    std::uint32_t stored_crc =
-        le::load_u32(file, tail_off + tail_size);
+    std::uint32_t stored_crc = le::load_u32(file, tail_off + tail_size);
     std::uint32_t computed_crc = crc32::compute_best(
         tzip::span<const std::byte>(file.data(), k_dictionary_fixed_size + tail_size));
     if (stored_crc != computed_crc) {
@@ -2685,8 +2619,7 @@ struct dictionary_data {
 // profile.
 inline constexpr std::size_t k_prior_weight = 64u * 1024u;
 
-[[nodiscard]] inline std::uint64_t
-total_freq(tzip::span<const std::uint64_t> freqs) noexcept {
+[[nodiscard]] inline std::uint64_t total_freq(tzip::span<const std::uint64_t> freqs) noexcept {
     std::uint64_t sum = 0;
     for (std::uint64_t f : freqs) {
         sum += f;
@@ -2700,10 +2633,10 @@ inline void apply(std::array<std::uint64_t, k_lit_alphabet> &lit_freq,
     if (dict.window_size == 0 || dict.corpus_tail.empty()) {
         return;
     }
-    std::uint64_t lit_sum = total_freq(
-        tzip::span<const std::uint64_t>(dict.lit_freq.data(), k_lit_alphabet));
-    std::uint64_t dist_sum = total_freq(
-        tzip::span<const std::uint64_t>(dict.dist_freq.data(), k_dist_alphabet));
+    std::uint64_t lit_sum =
+        total_freq(tzip::span<const std::uint64_t>(dict.lit_freq.data(), k_lit_alphabet));
+    std::uint64_t dist_sum =
+        total_freq(tzip::span<const std::uint64_t>(dict.dist_freq.data(), k_dist_alphabet));
     if (lit_sum == 0 || dist_sum == 0) {
         return;
     }
@@ -2731,14 +2664,11 @@ inline void apply(std::array<std::uint64_t, k_lit_alphabet> &lit_freq,
 
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- strategy.hpp ---
 // ===============================================================================
 #include <cstdint>
 #include <limits>
-
 
 namespace tzip {
 
@@ -2747,14 +2677,14 @@ namespace tzip {
 // ===========================================================================
 
 enum class strategy : std::uint8_t {
-    store = 0,    // raw bytes only (incompressible data)
-    fast = 1,     // cheap hash-chain parsing, no lazy evaluation
-    normal = 2,   // cost-driven lazy match evaluation
-    maximum = 3,  // normal + iterative token-stream re-partitioning
-    fastest = 4,  // LZ4-style direct hash table: one candidate per hash,
-                  // no chains, no lazy evaluation — maximum parse speed
-    raw = 5,      // direct-match raw blocks: parsed LZ77 tokens are written
-                  // to the wire without Huffman modeling (v1.7 raw preset)
+    store = 0,   // raw bytes only (incompressible data)
+    fast = 1,    // cheap hash-chain parsing, no lazy evaluation
+    normal = 2,  // cost-driven lazy match evaluation
+    maximum = 3, // normal + iterative token-stream re-partitioning
+    fastest = 4, // LZ4-style direct hash table: one candidate per hash,
+                 // no chains, no lazy evaluation — maximum parse speed
+    raw = 5,     // direct-match raw blocks: parsed LZ77 tokens are written
+                 // to the wire without Huffman modeling (v1.7 raw preset)
 };
 
 // Pre-encoding filter modes (v1.8, improvement #6). `delta` replaces each
@@ -2851,49 +2781,105 @@ struct compress_settings {
 // tried, no lazy evaluation, no cost model — the first surviving match
 // wins. Slightly lower ratio on text-heavy input in exchange for a much
 // cheaper per-byte cost.
-inline /* constexpr */ compress_settings k_settings_fast{
-    k_default_block_size, k_default_window, 14, 1, 0, 64, false, false, 0, false,
-    std::numeric_limits<std::size_t>::max(), 0, {}, false, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_fast{k_default_block_size,
+                                                         k_default_window,
+                                                         14,
+                                                         1,
+                                                         0,
+                                                         64,
+                                                         false,
+                                                         false,
+                                                         0,
+                                                         false,
+                                                         std::numeric_limits<std::size_t>::max(),
+                                                         0,
+                                                         {},
+                                                         false,
+                                                         filter_mode::none,
+                                                         checksum_mode::crc32};
 
 // Fastest possible parsing: a direct hash table holds the last position
 // seen for each 4-byte signature, so every input position tries at most
 // one candidate. No chains, no lazy step, no cost model.
-inline /* constexpr */ compress_settings k_settings_fastest{
-    k_default_block_size, k_default_window, 14, 0, 0, 16, false, false, 0, true,
-    std::numeric_limits<std::size_t>::max(), 0, {}, false, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_fastest{k_default_block_size,
+                                                            k_default_window,
+                                                            14,
+                                                            0,
+                                                            0,
+                                                            16,
+                                                            false,
+                                                            false,
+                                                            0,
+                                                            true,
+                                                            std::numeric_limits<std::size_t>::max(),
+                                                            0,
+                                                            {},
+                                                            false,
+                                                            filter_mode::none,
+                                                            checksum_mode::crc32};
 
 // Raw emission preset (v1.7): direct hash table plus raw LZ77 blocks with
 // no Huffman modeling. The cheapest per-byte path in the codec — parsing
 // cost is a single hash lookup per position and emission is a direct bit
 // write — at the cost of a slightly larger wire payload than fast/normal.
-inline /* constexpr */ compress_settings k_settings_raw{
-    k_default_block_size, k_default_window, 14, 0, 0, 16, false, false, 0, true,
-    std::numeric_limits<std::size_t>::max(), 0, {}, true, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_raw{k_default_block_size,
+                                                        k_default_window,
+                                                        14,
+                                                        0,
+                                                        0,
+                                                        16,
+                                                        false,
+                                                        false,
+                                                        0,
+                                                        true,
+                                                        std::numeric_limits<std::size_t>::max(),
+                                                        0,
+                                                        {},
+                                                        true,
+                                                        filter_mode::none,
+                                                        checksum_mode::crc32};
 
-inline /* constexpr */ compress_settings k_settings_normal{
-    k_default_block_size, k_default_window, 16, 128, 32, 128, true, true, 0, false,
-    std::numeric_limits<std::size_t>::max(), 0, {}, false, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_normal{k_default_block_size,
+                                                           k_default_window,
+                                                           16,
+                                                           128,
+                                                           32,
+                                                           128,
+                                                           true,
+                                                           true,
+                                                           0,
+                                                           false,
+                                                           std::numeric_limits<std::size_t>::max(),
+                                                           0,
+                                                           {},
+                                                           false,
+                                                           filter_mode::none,
+                                                           checksum_mode::crc32};
 
-inline /* constexpr */ compress_settings k_settings_maximum{
-    k_default_block_size, k_default_window, 16, 512, 64, 258, true, true, 6, false,
-    std::numeric_limits<std::size_t>::max(), 0, {}, false, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_maximum{k_default_block_size,
+                                                            k_default_window,
+                                                            16,
+                                                            512,
+                                                            64,
+                                                            258,
+                                                            true,
+                                                            true,
+                                                            6,
+                                                            false,
+                                                            std::numeric_limits<std::size_t>::max(),
+                                                            0,
+                                                            {},
+                                                            false,
+                                                            filter_mode::none,
+                                                            checksum_mode::crc32};
 
 } // namespace tzip
-
-
 
 // =====================================================================
 // --- match_finder.hpp ---
 // ===============================================================================
 #include <cstddef>
 #include <cstdint>
-
-
 
 #include <vector>
 #include <cstring>
@@ -2930,9 +2916,8 @@ namespace simd {
 }
 
 #if defined(__SSE2__)
-[[nodiscard, gnu::target("sse2")]] inline std::uint32_t compare_sse2(const std::byte *a,
-                                                                     const std::byte *b,
-                                                                     std::size_t limit) noexcept {
+[[nodiscard, gnu::target("sse2")]] inline std::uint32_t
+compare_sse2(const std::byte *a, const std::byte *b, std::size_t limit) noexcept {
     std::uint32_t n = 0;
     while (n + 16u <= limit) {
         __m128i va = _mm_loadu_si128(reinterpret_cast<const __m128i *>(a + n));
@@ -2946,9 +2931,8 @@ namespace simd {
 #endif
 
 #if defined(__AVX2__)
-[[nodiscard, gnu::target("avx2")]] inline std::uint32_t compare_avx2(const std::byte *a,
-                                                                    const std::byte *b,
-                                                                    std::size_t limit) noexcept {
+[[nodiscard, gnu::target("avx2")]] inline std::uint32_t
+compare_avx2(const std::byte *a, const std::byte *b, std::size_t limit) noexcept {
     std::uint32_t n = 0;
     while (n + 32u <= limit) {
         __m256i va = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(a + n));
@@ -3116,13 +3100,14 @@ class parser {
             while (pos < total) {
                 std::uint32_t best_len = 0;
                 std::uint32_t best_dist = 0;
-                
+
                 if (pos + 4u <= total) {
                     std::uint32_t h4 = hash4(pos);
                     std::size_t cand4 = hash4_head_[h4];
                     if (cand4 < pos && pos - cand4 <= window) {
-                        std::uint32_t n = simd_compare(buffer_ptr_ + cand4, buffer_ptr_ + pos,
-                                                       std::min<std::size_t>(k_max_match, total - pos));
+                        std::uint32_t n =
+                            simd_compare(buffer_ptr_ + cand4, buffer_ptr_ + pos,
+                                         std::min<std::size_t>(k_max_match, total - pos));
                         if (n >= k_min_match) {
                             best_len = n;
                             best_dist = static_cast<std::uint32_t>(pos - cand4);
@@ -3135,8 +3120,9 @@ class parser {
                     std::uint32_t h3 = hash3(pos);
                     std::size_t cand3 = hash3_head_[h3];
                     if (cand3 < pos && pos - cand3 <= window) {
-                        std::uint32_t n = simd_compare(buffer_ptr_ + cand3, buffer_ptr_ + pos,
-                                                       std::min<std::size_t>(k_max_match, total - pos));
+                        std::uint32_t n =
+                            simd_compare(buffer_ptr_ + cand3, buffer_ptr_ + pos,
+                                         std::min<std::size_t>(k_max_match, total - pos));
                         if (n >= k_min_match) {
                             best_len = n;
                             best_dist = static_cast<std::uint32_t>(pos - cand3);
@@ -3171,8 +3157,8 @@ class parser {
 
                 if (lazy_len > best_len && best_len >= k_min_match) {
                     if (lazy_len >= best_len + 2u) {
-                        tokens_.push_back(
-                            token{token::literal, std::to_integer<std::uint8_t>(data_at(pos)), 0, 0});
+                        tokens_.push_back(token{token::literal,
+                                                std::to_integer<std::uint8_t>(data_at(pos)), 0, 0});
                         insert(pos);
                         pos += 1u;
                         best_len = lazy_len;
@@ -3297,10 +3283,10 @@ class parser {
         // of the configured window size. The v1.7 raw LZ77 path uses its
         // own 22-bit distance field (emitted in block_codec.hpp) and can
         // reach the full 4 MiB window on its own.
-        std::uint32_t min_pos =
-            static_cast<std::uint32_t>(std::max<std::size_t>(
-                pos >= window ? pos - window : 0u,
-                pos >= distance_codes::k_huffman_window_cap ? pos - distance_codes::k_huffman_window_cap : 0u));
+        std::uint32_t min_pos = static_cast<std::uint32_t>(std::max<std::size_t>(
+            pos >= window ? pos - window : 0u, pos >= distance_codes::k_huffman_window_cap
+                                                   ? pos - distance_codes::k_huffman_window_cap
+                                                   : 0u));
         std::uint32_t max_len =
             static_cast<std::uint32_t>(std::min<std::size_t>(k_max_match, total - pos));
 
@@ -3317,7 +3303,6 @@ class parser {
             }
             return n;
         };
-
 
         auto consider = [&](std::size_t candidate) {
             if (candidate >= pos || candidate < min_pos)
@@ -3423,12 +3408,9 @@ class parser {
 
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- filter.hpp ---
 // ===============================================================================
-
 
 #include <cstddef>
 #include <cstdint>
@@ -3475,8 +3457,8 @@ inline constexpr std::size_t k_filter_marker_size = 1u;
 // the original stream. State is carried through `prev`, which the caller
 // initializes to 0 at the start of each block and threads through in
 // byte order.
-inline std::vector<std::byte> transform_delta(tzip::span<const std::byte> input,
-                                              bool invert, std::uint8_t prev = 0u) {
+inline std::vector<std::byte> transform_delta(tzip::span<const std::byte> input, bool invert,
+                                              std::uint8_t prev = 0u) {
     std::vector<std::byte> out(input.size());
     std::uint8_t acc = prev;
     for (std::size_t i = 0; i < input.size(); ++i) {
@@ -3501,7 +3483,7 @@ inline std::vector<std::byte> transform_delta(tzip::span<const std::byte> input,
 // the caller applies it to the user payload only, since the marker itself
 // is not an instruction stream.
 inline std::vector<std::byte> transform_x86(tzip::span<const std::byte> input, bool invert,
-                                              std::uint64_t offset_in_file = 0u) {
+                                            std::uint64_t offset_in_file = 0u) {
     std::vector<std::byte> out(input.begin(), input.end());
     const std::size_t tail = input.size() >= 5u ? input.size() - 5u : 0u;
     // Positions already consumed by a previous instruction's 4-byte operand
@@ -3518,27 +3500,21 @@ inline std::vector<std::byte> transform_x86(tzip::span<const std::byte> input, b
             continue;
         }
         operand_end = pos + 5u;
-        std::uint32_t rel = static_cast<std::uint32_t>(
-            std::to_integer<std::uint8_t>(input[pos + 1u])) |
-                            (static_cast<std::uint32_t>(
-                                 std::to_integer<std::uint8_t>(input[pos + 2u]))
-                             << 8u) |
-                            (static_cast<std::uint32_t>(
-                                 std::to_integer<std::uint8_t>(input[pos + 3u]))
-                             << 16u) |
-                            (static_cast<std::uint32_t>(
-                                 std::to_integer<std::uint8_t>(input[pos + 4u]))
-                             << 24u);
+        std::uint32_t rel =
+            static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(input[pos + 1u])) |
+            (static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(input[pos + 2u])) << 8u) |
+            (static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(input[pos + 3u])) << 16u) |
+            (static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(input[pos + 4u])) << 24u);
         // The instruction's absolute address is computed against its
         // position in the full file (relative target + file position + 5),
         // so the caller supplies the block's absolute offset in the
         // output; both passes use the same value and remain exact
         // inverses of each other.
-        std::uint32_t abs_addr = invert
-                                     ? static_cast<std::uint32_t>(
-                                           rel - static_cast<std::uint32_t>(offset_in_file + pos) - 5u)
-                                     : static_cast<std::uint32_t>(
-                                           rel + static_cast<std::uint32_t>(offset_in_file + pos) + 5u);
+        std::uint32_t abs_addr =
+            invert ? static_cast<std::uint32_t>(
+                         rel - static_cast<std::uint32_t>(offset_in_file + pos) - 5u)
+                   : static_cast<std::uint32_t>(
+                         rel + static_cast<std::uint32_t>(offset_in_file + pos) + 5u);
         out[pos + 1u] = static_cast<std::byte>(abs_addr & 0xFFu);
         out[pos + 2u] = static_cast<std::byte>((abs_addr >> 8u) & 0xFFu);
         out[pos + 3u] = static_cast<std::byte>((abs_addr >> 16u) & 0xFFu);
@@ -3549,9 +3525,8 @@ inline std::vector<std::byte> transform_x86(tzip::span<const std::byte> input, b
 
 // Apply (or invert) the configured filter to a buffer; `none` returns a
 // copy so the caller never distinguishes the inactive case.
-inline std::vector<std::byte> apply_filter(tzip::span<const std::byte> input,
-                                           filter_mode mode, bool invert,
-                                           std::uint64_t offset_in_file = 0u) {
+inline std::vector<std::byte> apply_filter(tzip::span<const std::byte> input, filter_mode mode,
+                                           bool invert, std::uint64_t offset_in_file = 0u) {
     if (mode == filter_mode::delta) {
         return transform_delta(input, invert);
     }
@@ -3562,8 +3537,6 @@ inline std::vector<std::byte> apply_filter(tzip::span<const std::byte> input,
 }
 
 } // namespace tzip
-
-
 
 // =====================================================================
 // --- probe.hpp ---
@@ -3663,9 +3636,8 @@ inline constexpr std::uint32_t k_collision_threshold = 10;
     std::uint64_t total_collisions = 0;
     std::uint32_t regions = 0;
     for (std::uint32_t r = 0; r < k_probe_region_count; ++r) {
-        const std::size_t off =
-            (input.size() - k_probe_region_bytes) * r /
-            std::max<std::uint32_t>(1u, k_probe_region_count - 1u);
+        const std::size_t off = (input.size() - k_probe_region_bytes) * r /
+                                std::max<std::uint32_t>(1u, k_probe_region_count - 1u);
         tzip::span<const std::byte> region = input.subspan(off, k_probe_region_bytes);
         total_variety += byte_variety(region);
         total_collisions += hash_collisions(region, settings.hash_bits);
@@ -3682,16 +3654,9 @@ inline constexpr std::uint32_t k_collision_threshold = 10;
 
 } // namespace tzip
 
-
-
-
 // =====================================================================
 // --- block_codec.hpp ---
 // ===============================================================================
-
-
-
-
 
 #include <array>
 #include <cstddef>
@@ -3949,7 +3914,6 @@ class block_encoder {
     }
 
   public:
-
     [[nodiscard]] std::uint64_t uncompressed_bytes() const noexcept {
         std::uint64_t total = 0;
         for (const auto &s : symbols_) {
@@ -4223,12 +4187,10 @@ class block_decoder {
     // decoder treats a 1.0 compressed block (outer type 1 or 2) as
     // exactly that: the bitstream begins at offset + 16 and is decoded
     // until the end-of-block symbol.
-    [[nodiscard]] result<std::size_t> decode(tzip::span<const std::byte> data, std::size_t offset,
-                                             std::vector<std::byte> &out, bool skip_crc = false,
-                                             bool check_uncomp_size = true,
-                                             std::size_t header_pad = 0u,
-                                             filter_mode out_filter = filter_mode::none,
-                                             std::uint64_t out_offset = 0u) {
+    [[nodiscard]] result<std::size_t>
+    decode(tzip::span<const std::byte> data, std::size_t offset, std::vector<std::byte> &out,
+           bool skip_crc = false, bool check_uncomp_size = true, std::size_t header_pad = 0u,
+           filter_mode out_filter = filter_mode::none, std::uint64_t out_offset = 0u) {
         const std::size_t header_size = header_pad ? 16u : 13u;
         const std::size_t field_shift = header_pad ? 1u : 0u;
         if (data.size() < offset + header_size) {
@@ -4270,8 +4232,8 @@ class block_decoder {
                     auto payload = raw.subspan(1u);
                     auto restored = apply_filter(payload, out_filter, true, out_offset);
                     if (!skip_crc) {
-                        std::uint32_t got_crc = crc32::compute_best(tzip::span<const std::byte>(
-                            restored.data(), restored.size()));
+                        std::uint32_t got_crc = crc32::compute_best(
+                            tzip::span<const std::byte>(restored.data(), restored.size()));
                         if (got_crc != expected_crc) {
                             return tzip::unexpected{error{error_code::checksum_mismatch}};
                         }
@@ -4391,8 +4353,8 @@ class block_decoder {
                 return tzip::unexpected{error{error_code::corrupt_data}};
             }
             if (!skip_crc) {
-                std::uint32_t got_crc =
-                    crc32::compute_best(tzip::span<const std::byte>(out.data() + base_size, uncomp_size));
+                std::uint32_t got_crc = crc32::compute_best(
+                    tzip::span<const std::byte>(out.data() + base_size, uncomp_size));
                 if (got_crc != expected_crc) {
                     return tzip::unexpected{error{error_code::checksum_mismatch}};
                 }
@@ -4498,19 +4460,18 @@ class block_decoder {
         // the same span, then the CRC check — which covers the originals —
         // validates the restored window.
         if (decoded_marker != k_filter_marker_none) {
-            filter_mode marker_mode = decoded_marker == k_filter_marker_delta
-                                          ? filter_mode::delta
-                                          : filter_mode::x86;
-            auto restored = apply_filter(
-                tzip::span<const std::byte>(out.data() + static_cast<std::ptrdiff_t>(base_size),
-                                            uncomp_size),
-                marker_mode, true, out_offset);
+            filter_mode marker_mode =
+                decoded_marker == k_filter_marker_delta ? filter_mode::delta : filter_mode::x86;
+            auto restored =
+                apply_filter(tzip::span<const std::byte>(
+                                 out.data() + static_cast<std::ptrdiff_t>(base_size), uncomp_size),
+                             marker_mode, true, out_offset);
             std::copy(restored.begin(), restored.end(),
                       out.data() + static_cast<std::ptrdiff_t>(base_size));
         }
         if (!skip_crc) {
-            std::uint32_t got_crc =
-                crc32::compute_best(tzip::span<const std::byte>(out.data() + base_size, uncomp_size));
+            std::uint32_t got_crc = crc32::compute_best(
+                tzip::span<const std::byte>(out.data() + base_size, uncomp_size));
             if (got_crc != expected_crc) {
                 return tzip::unexpected{error{error_code::checksum_mismatch}};
             }
@@ -4535,12 +4496,12 @@ class block_decoder {
     // means nothing could be recovered (e.g. the header or the trees
     // themselves are unreadable). `header_pad` selects the 1.0 block
     // layout exactly like `decode()`.
-    [[nodiscard]] std::size_t
-    decode_recover(tzip::span<const std::byte> data, std::size_t offset,
-                   std::vector<std::byte> &out, std::size_t header_pad = 0u,
-                   std::size_t max_output = 0u,
-                   filter_mode out_filter = filter_mode::none,
-                   std::uint64_t out_offset = 0u) {
+    [[nodiscard]] std::size_t decode_recover(tzip::span<const std::byte> data, std::size_t offset,
+                                             std::vector<std::byte> &out,
+                                             std::size_t header_pad = 0u,
+                                             std::size_t max_output = 0u,
+                                             filter_mode out_filter = filter_mode::none,
+                                             std::uint64_t out_offset = 0u) {
         const std::size_t header_size = header_pad ? 16u : 13u;
         const std::size_t field_shift = header_pad ? 1u : 0u;
         if (data.size() < offset + header_size) {
@@ -4570,16 +4531,15 @@ class block_decoder {
                     auto restored = apply_filter(raw, out_filter, true, out_offset);
                     if (max_output > 0u) {
                         restored.resize(std::min<std::size_t>(
-                            restored.size(),
-                            static_cast<std::size_t>(max_output)));
+                            restored.size(), static_cast<std::size_t>(max_output)));
                     }
                     out.insert(out.end(), restored.begin(), restored.end());
                     return header_size + comp_size;
                 }
             }
             if (max_output > 0u) {
-                raw = raw.subspan(0u, std::min<std::size_t>(
-                                          raw.size(), static_cast<std::size_t>(max_output)));
+                raw = raw.subspan(
+                    0u, std::min<std::size_t>(raw.size(), static_cast<std::size_t>(max_output)));
             }
             out.insert(out.end(), raw.begin(), raw.end());
             return header_size + comp_size;
@@ -4651,8 +4611,7 @@ class block_decoder {
             } else {
                 break;
             }
-            if (max_output > 0u &&
-                out.size() >= base_size + static_cast<std::size_t>(max_output)) {
+            if (max_output > 0u && out.size() >= base_size + static_cast<std::size_t>(max_output)) {
                 // Recovery must stay inside the block's own uncompressed
                 // window: producing more bytes than the block declared
                 // means the damaged bitstream kept decoding past the block
@@ -4670,9 +4629,8 @@ class block_decoder {
         // inverting it maps the salvaged bits back to the entry's original
         // byte space, exactly as a healthy decoder would.
         if (recovered_marker != k_filter_marker_none) {
-            filter_mode marker_mode = recovered_marker == k_filter_marker_delta
-                                          ? filter_mode::delta
-                                          : filter_mode::x86;
+            filter_mode marker_mode =
+                recovered_marker == k_filter_marker_delta ? filter_mode::delta : filter_mode::x86;
             auto restored = apply_filter(
                 tzip::span<const std::byte>(out.data() + static_cast<std::ptrdiff_t>(base_size),
                                             out.size() - base_size),
@@ -4695,8 +4653,7 @@ class block_decoder {
     [[nodiscard]] result<std::size_t>
     decode_into(tzip::span<const std::byte> data, std::size_t offset, bool header_pad,
                 std::vector<std::byte> &shared, std::size_t shared_offset,
-                std::vector<std::byte> &scratch,
-                filter_mode out_filter = filter_mode::none,
+                std::vector<std::byte> &scratch, filter_mode out_filter = filter_mode::none,
                 std::uint64_t out_offset = 0u) {
         const std::size_t header_size = header_pad ? 16u : 13u;
         const std::size_t field_shift = header_pad ? 1u : 0u;
@@ -4720,17 +4677,17 @@ class block_decoder {
                 return tzip::unexpected{error{error_code::unexpected_end_of_data}};
             }
             if (type == static_cast<std::uint8_t>(block_type::stored)) {
-                auto raw = tzip::span<const std::byte>(data.data() + offset + header_size, comp_size);
+                auto raw =
+                    tzip::span<const std::byte>(data.data() + offset + header_size, comp_size);
                 if (out_filter != filter_mode::none && comp_size > 0u) {
                     std::uint8_t marker = std::to_integer<std::uint8_t>(raw.front());
                     if ((marker == k_filter_marker_delta && out_filter == filter_mode::delta) ||
                         (marker == k_filter_marker_x86 && out_filter == filter_mode::x86)) {
                         auto restored = apply_filter(raw.subspan(1u), out_filter, true, out_offset);
-                        std::uint32_t got_crc = crc32::compute_best(
-                            tzip::span<const std::byte>(restored.data(),
-                                                        std::min<std::size_t>(
-                                                            restored.size(),
-                                                            static_cast<std::size_t>(uncomp_size))));
+                        std::uint32_t got_crc = crc32::compute_best(tzip::span<const std::byte>(
+                            restored.data(),
+                            std::min<std::size_t>(restored.size(),
+                                                  static_cast<std::size_t>(uncomp_size))));
                         if (got_crc != expected_crc) {
                             return tzip::unexpected{error{error_code::checksum_mismatch}};
                         }
@@ -4747,7 +4704,8 @@ class block_decoder {
                 if (comp_size != uncomp_size) {
                     return tzip::unexpected{error{error_code::corrupt_data}};
                 }
-                std::copy(raw.begin(), raw.end(), shared.data() + static_cast<std::ptrdiff_t>(shared_offset));
+                std::copy(raw.begin(), raw.end(),
+                          shared.data() + static_cast<std::ptrdiff_t>(shared_offset));
                 return header_size + comp_size;
             }
             if (type == static_cast<std::uint8_t>(block_type::raw_lz77)) {
@@ -4858,8 +4816,8 @@ class block_decoder {
                 if (*d == 0u || *d > write_pos - shared_offset) {
                     return tzip::unexpected{error{error_code::corrupt_data}};
                 }
-                if (static_cast<std::size_t>(*m) > static_cast<std::size_t>(uncomp_size) -
-                    (write_pos - shared_offset)) {
+                if (static_cast<std::size_t>(*m) >
+                    static_cast<std::size_t>(uncomp_size) - (write_pos - shared_offset)) {
                     return tzip::unexpected{error{error_code::corrupt_data}};
                 }
                 std::size_t src = write_pos - static_cast<std::size_t>(*d);
@@ -4875,12 +4833,11 @@ class block_decoder {
             return tzip::unexpected{error{error_code::corrupt_data}};
         }
         if (decoded_marker != k_filter_marker_none) {
-            filter_mode marker_mode = decoded_marker == k_filter_marker_delta
-                                          ? filter_mode::delta
-                                          : filter_mode::x86;
+            filter_mode marker_mode =
+                decoded_marker == k_filter_marker_delta ? filter_mode::delta : filter_mode::x86;
             auto restored = apply_filter(
-                tzip::span<const std::byte>(shared.data() + static_cast<std::ptrdiff_t>(shared_offset),
-                                            uncomp_size),
+                tzip::span<const std::byte>(
+                    shared.data() + static_cast<std::ptrdiff_t>(shared_offset), uncomp_size),
                 marker_mode, true, out_offset);
             std::copy(restored.begin(), restored.end(),
                       shared.data() + static_cast<std::ptrdiff_t>(shared_offset));
@@ -4896,7 +4853,6 @@ class block_decoder {
     }
 
   private:
-
   private:
     result<std::uint32_t> read_symbol(bits::bit_reader &reader, const huffman_table &tbl) noexcept {
         if (!tbl.cache_valid) {
@@ -5062,8 +5018,7 @@ class block_decoder {
 
 [[nodiscard]] inline result<std::vector<std::byte>>
 compress_block(tzip::span<const std::byte> input, const compress_settings &settings,
-               bool is_last = true,
-               std::uint64_t offset_in_file = 0u) {
+               bool is_last = true, std::uint64_t offset_in_file = 0u) {
     // v1.8 pre-encoding filter (improvement #6): the input is transformed
     // (delta or x86) before parsing, so LZ77 matches the filtered stream
     // better. The block's CRC always covers the ORIGINAL bytes, because
@@ -5085,7 +5040,7 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
         work = apply_filter(input, mode, false, offset_in_file);
         input = tzip::span<const std::byte>(work.data(), work.size());
     }
-    const std::uint8_t marker = mode == filter_mode::delta   ? k_filter_marker_delta
+    const std::uint8_t marker = mode == filter_mode::delta ? k_filter_marker_delta
                                 : mode == filter_mode::x86 ? k_filter_marker_x86
                                                            : k_filter_marker_none;
 
@@ -5104,8 +5059,9 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
         // inflating it would leave a one-byte hole and desync the block
         // offsets that follow).
         const std::uint32_t comp_bytes =
-            marker != k_filter_marker_none ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
-                                           : static_cast<std::uint32_t>(input.size());
+            marker != k_filter_marker_none
+                ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
+                : static_cast<std::uint32_t>(input.size());
         std::vector<std::byte> out;
         out.reserve(13u + comp_bytes);
         out.push_back(static_cast<std::byte>(block_type::stored));
@@ -5125,9 +5081,10 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
     // codes directly. A trained dictionary is incompatible with the raw
     // path (the prefix materialization relies on the Huffman window), so a
     // dictionary silently downgrades the block to the Huffman path.
-    const bool raw_eligible = settings.raw_mode && (mode == filter_mode::none) &&
-                              (settings.dictionary.corpus_tail.empty() ||
-                               settings.dictionary.lit_freq == decltype(settings.dictionary.lit_freq){});
+    const bool raw_eligible =
+        settings.raw_mode && (mode == filter_mode::none) &&
+        (settings.dictionary.corpus_tail.empty() ||
+         settings.dictionary.lit_freq == decltype(settings.dictionary.lit_freq){});
 
     lz77::parser parser(input, settings);
     if (!settings.dictionary.corpus_tail.empty() &&
@@ -5152,8 +5109,8 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
             uncomp = static_cast<std::uint64_t>(input.size());
             auto raw_size = static_cast<std::uint64_t>(13u + input.size());
             std::vector<std::byte> out;
-            out.reserve(std::min<std::size_t>(13u + raw_stream.size(),
-                                              static_cast<std::size_t>(raw_size)));
+            out.reserve(
+                std::min<std::size_t>(13u + raw_stream.size(), static_cast<std::size_t>(raw_size)));
             if (13u + raw_stream.size() < raw_size && !raw_stream.empty()) {
                 out.push_back(static_cast<std::byte>(block_type::raw_lz77));
                 le::store_u32(out, static_cast<std::uint32_t>(raw_stream.size()));
@@ -5211,8 +5168,9 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
         // inflating it would leave a one-byte hole and desync the block
         // offsets that follow).
         const std::uint32_t comp_bytes =
-            marker != k_filter_marker_none ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
-                                           : static_cast<std::uint32_t>(input.size());
+            marker != k_filter_marker_none
+                ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
+                : static_cast<std::uint32_t>(input.size());
         std::vector<std::byte> out;
         out.reserve(13u + comp_bytes);
         out.push_back(static_cast<std::byte>(block_type::stored));
@@ -5289,8 +5247,9 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
         // byte count on purpose: the marker byte is accounted for by the
         // stored encoder itself).
         const std::uint32_t comp_bytes =
-            marker != k_filter_marker_none ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
-                                           : static_cast<std::uint32_t>(input.size());
+            marker != k_filter_marker_none
+                ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
+                : static_cast<std::uint32_t>(input.size());
         std::vector<std::byte> out;
         out.reserve(13u + comp_bytes);
         out.push_back(static_cast<std::byte>(block_type::stored));
@@ -5321,8 +5280,7 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
 // sparse file without storing a single zero byte. uncomp_size must be in
 // [1, k_max_block_uncompressed] and is the number of zero bytes the block
 // decodes to; the block CRC covers exactly that zero run.
-[[nodiscard]] inline std::vector<std::byte>
-compress_block_sparse(std::size_t uncomp_size) {
+[[nodiscard]] inline std::vector<std::byte> compress_block_sparse(std::size_t uncomp_size) {
     std::vector<std::byte> out;
     out.reserve(13u);
     out.push_back(static_cast<std::byte>(block_type::sparse));
@@ -5340,8 +5298,7 @@ compress_block_sparse(std::size_t uncomp_size) {
 // The emitted bitstream is byte-for-byte identical to compress_block().
 [[nodiscard]] inline result<std::size_t>
 compress_block_into(tzip::span<const std::byte> input, const compress_settings &settings,
-                    bool is_last, std::vector<std::byte> &sink,
-                    std::uint64_t offset_in_file = 0u) {
+                    bool is_last, std::vector<std::byte> &sink, std::uint64_t offset_in_file = 0u) {
     auto r = compress_block(input, settings, is_last, offset_in_file);
     if (!r) {
         return tzip::unexpected{r.error()};
@@ -5362,8 +5319,7 @@ compress_block_into(tzip::span<const std::byte> input, const compress_settings &
 // encoder's dictionary-backed window; the returned payload never includes
 // the tail itself.
 [[nodiscard]] inline result<std::vector<std::byte>>
-decompress_block(tzip::span<const std::byte> data,
-                 tzip::span<const std::byte> tail = {}) {
+decompress_block(tzip::span<const std::byte> data, tzip::span<const std::byte> tail = {}) {
     if (data.size() < 3u) {
         return tzip::unexpected{error{error_code::unexpected_end_of_data}};
     }
@@ -5403,9 +5359,6 @@ decompress_block(tzip::span<const std::byte> data,
 
 } // namespace tzip
 
-
-
-
 // =====================================================================
 // --- compat_constants.hpp ---
 // ===============================================================================
@@ -5433,15 +5386,14 @@ inline constexpr std::uint32_t k_version_v1_1 = 0x00010001u;
 //               block_count(4)+mtime_ns(8)+mode(4)+name_hash(8)+crc32(4)+size(8).
 //   footer      24 B - sig(8)+index_offset(8)+index_size(8)+archive_size(8); no CRCs.
 inline constexpr std::size_t k_v1_header_size = 32u;
-inline constexpr std::size_t k_v1_footer_size = 32u; // magic(8)+index_offset(8)+index_size(8)+archive_size(8); no CRCs.
+inline constexpr std::size_t k_v1_footer_size =
+    32u; // magic(8)+index_offset(8)+index_size(8)+archive_size(8); no CRCs.
 inline constexpr std::size_t k_v1_block_header_size = 16u;
 inline constexpr std::size_t k_v1_entry_header_fixed = 0u; // no local headers in 1.0
 inline constexpr std::size_t k_v1_block_comp_offset = 2u;
 inline constexpr std::size_t k_v1_block_uncomp_offset = 6u;
 inline constexpr std::size_t k_v1_block_crc_offset = 10u;
 } // namespace tzip
-
-
 
 // =====================================================================
 // --- compat.hpp ---
@@ -5460,8 +5412,7 @@ namespace tzip {
 // Minimal optional stand-in for pre-C++17 environments. On modern dialects
 // tzip::optional is just an alias for std::optional, so the API never
 // changes between builds.
-template <typename T>
-class optional {
+template <typename T> class optional {
   public:
     constexpr optional() noexcept : engaged_{false} {}
 
@@ -5477,13 +5428,11 @@ class optional {
             new (&storage_) T(std::move(*other.ptr()));
     }
 
-    optional(const T &value) noexcept(std::is_nothrow_copy_constructible_v<T>)
-        : engaged_{true} {
+    optional(const T &value) noexcept(std::is_nothrow_copy_constructible_v<T>) : engaged_{true} {
         new (&storage_) T(value);
     }
 
-    optional(T &&value) noexcept(std::is_nothrow_move_constructible_v<T>)
-        : engaged_{true} {
+    optional(T &&value) noexcept(std::is_nothrow_move_constructible_v<T>) : engaged_{true} {
         new (&storage_) T(std::move(value));
     }
 
@@ -5591,8 +5540,6 @@ namespace tzip::compat {
 }
 
 } // namespace tzip::compat
-
-
 
 // =====================================================================
 // --- utf8.hpp ---
@@ -5725,9 +5672,6 @@ namespace tzip::utf8 {
 
 } // namespace tzip::utf8
 
-
-
-
 // =====================================================================
 // --- archive_format.hpp ---
 // ===============================================================================
@@ -5739,11 +5683,6 @@ namespace tzip::utf8 {
 #include <string_view>
 #include <vector>
 
-
-
-
-
-
 namespace tzip {
 
 // 8-byte signature bytes.
@@ -5753,7 +5692,7 @@ inline constexpr std::uint64_t k_footer_signature = 0x00444E45'50495A54ull; // "
 
 inline constexpr std::size_t k_archive_header_size = 56u;
 inline constexpr std::size_t k_entry_local_header_min = 34u; // 2 + name + 4 + 8 + 8 + 4 + 8
-inline constexpr std::size_t k_block_index_entry = 8u;      // comp(4) + uncomp(4)
+inline constexpr std::size_t k_block_index_entry = 8u;       // comp(4) + uncomp(4)
 inline constexpr std::size_t k_central_entry_size =
     44u; // hash(8)+offset(8)+size(8)+crc(4)+mode(4)+mtime(8)+name_len(4)
 inline constexpr std::size_t k_footer_size =
@@ -5771,8 +5710,8 @@ struct entry_info {
     std::uint32_t mode{0644};
     std::uint32_t crc32{0};
     std::array<std::uint8_t, 32> sha256{}; // filled when the archive uses
-                                            // the SHA-256 checksum mode
-                                            // (v1.8, improvement #7)
+                                           // the SHA-256 checksum mode
+                                           // (v1.8, improvement #7)
     bool has_sha256{false};
     std::uint64_t name_hash{0};
     std::uint64_t local_offset{0};
@@ -5790,13 +5729,13 @@ struct block_repair_report {
     struct block_status {
         std::uint32_t index{0};
         bool ok{false};
-        std::uint64_t expected_bytes{0}; // uncomp size stored in the block
-        std::uint64_t decoded_bytes{0};  // bytes actually decoded
+        std::uint64_t expected_bytes{0};  // uncomp size stored in the block
+        std::uint64_t decoded_bytes{0};   // bytes actually decoded
         std::uint64_t recovered_bytes{0}; // best-effort bytes salvaged from a
                                           // damaged block (rebuild mode only;
                                           // uncertified — no CRC coverage)
-        bool partial{false};             // true when recovered_bytes came from
-                                         // a block whose payload failed CRC
+        bool partial{false};              // true when recovered_bytes came from
+                                          // a block whose payload failed CRC
     };
     std::vector<block_status> blocks{};
     std::vector<std::byte> recovered{}; // concatenated bytes from ok blocks
@@ -5849,10 +5788,6 @@ struct archive_info {
 // magic constants below mirror archive_format.hpp's 1.1 values but use the
 // signature bytes the 1.0 writer actually emitted — archive_format.hpp and
 // this header MUST stay synchronized with the published wire format.
-
-
-
-
 
 #include <array>
 #include <cstddef>
@@ -5944,7 +5879,8 @@ read_central_index_v1(tzip::span<const std::byte> data, std::size_t offset, std:
     entries.reserve(count);
     std::size_t pos = offset + 12u;
     std::uint32_t expected_crc = le::load_u32(data, offset + size - 4u);
-    std::uint32_t crc = crc32::compute_best(tzip::span<const std::byte>(data.data() + offset, size - 4u));
+    std::uint32_t crc =
+        crc32::compute_best(tzip::span<const std::byte>(data.data() + offset, size - 4u));
     if (crc != expected_crc) {
         return tzip::unexpected{error{error_code::checksum_mismatch}};
     }
@@ -6334,7 +6270,8 @@ read_central_index(tzip::span<const std::byte> data, std::size_t offset, std::si
     entries.reserve(count);
     std::size_t pos = offset + 12u;
     std::uint32_t expected_crc = le::load_u32(data, offset + size - 4u);
-    std::uint32_t crc = crc32::compute_best(tzip::span<const std::byte>(data.data() + offset, size - 4u));
+    std::uint32_t crc =
+        crc32::compute_best(tzip::span<const std::byte>(data.data() + offset, size - 4u));
     if (crc != expected_crc) {
         return tzip::unexpected{error{error_code::checksum_mismatch}};
     }
@@ -6438,9 +6375,6 @@ read_footer(tzip::span<const std::byte> data, std::uint32_t version = tzip::k_ve
 
 } // namespace tzip
 
-
-
-
 // =====================================================================
 // --- thread_pool.hpp ---
 // ===============================================================================
@@ -6510,8 +6444,7 @@ class thread_pool {
     // Submit a task and obtain a future for its result. Safe to call from any
     // thread; tasks may complete in any order but futures are delivered in
     // submission order (the caller reassembles output sequentially).
-    template <typename F>
-    auto submit(F &&task) -> std::future<std::invoke_result_t<F>> {
+    template <typename F> auto submit(F &&task) -> std::future<std::invoke_result_t<F>> {
         using R = std::invoke_result_t<F>;
         auto fn = std::make_shared<std::packaged_task<R()>>(std::forward<F>(task));
         std::future<R> future = fn->get_future();
@@ -6573,9 +6506,6 @@ inline std::uint32_t effective_parallelism(std::uint32_t parallelism) noexcept {
 
 } // namespace tzip
 
-
-
-
 // =====================================================================
 // --- sha256.hpp ---
 // ===============================================================================
@@ -6588,19 +6518,16 @@ namespace tzip {
 namespace sha256_detail {
 
 inline constexpr std::uint32_t k_round_constants[64] = {
-    0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u, 0x3956c25bu,
-    0x59f111f1u, 0x923f82a4u, 0xab1c5ed5u, 0xd807aa98u, 0x12835b01u,
-    0x243185beu, 0x550c7dc3u, 0x72be5d74u, 0x80deb1feu, 0x9bdc06a7u,
-    0xc19bf174u, 0xe49b69c1u, 0xefbe4786u, 0x0fc19dc6u, 0x240ca1ccu,
-    0x2de92c6fu, 0x4a7484aau, 0x5cb0a9dcu, 0x76f988dau, 0x983e5152u,
-    0xa831c66du, 0xb00327c8u, 0xbf597fc7u, 0xc6e00bf3u, 0xd5a79147u,
-    0x06ca6351u, 0x14292967u, 0x27b70a85u, 0x2e1b2138u, 0x4d2c6dfcu,
-    0x53380d13u, 0x650a7354u, 0x766a0abbu, 0x81c2c92eu, 0x92722c85u,
-    0xa2bfe8a1u, 0xa81a664bu, 0xc24b8b70u, 0xc76c51a3u, 0xd192e819u,
-    0xd6990624u, 0xf40e3585u, 0x106aa070u, 0x19a4c116u, 0x1e376c08u,
-    0x2748774cu, 0x34b0bcb5u, 0x391c0cb3u, 0x4ed8aa4au, 0x5b9cca4fu,
-    0x682e6ff3u, 0x748f82eeu, 0x78a5636fu, 0x84c87814u, 0x8cc70208u,
-    0x90befffau, 0xa4506cebu, 0xbef9a3f7u, 0xc67178f2u};
+    0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u, 0x3956c25bu, 0x59f111f1u, 0x923f82a4u,
+    0xab1c5ed5u, 0xd807aa98u, 0x12835b01u, 0x243185beu, 0x550c7dc3u, 0x72be5d74u, 0x80deb1feu,
+    0x9bdc06a7u, 0xc19bf174u, 0xe49b69c1u, 0xefbe4786u, 0x0fc19dc6u, 0x240ca1ccu, 0x2de92c6fu,
+    0x4a7484aau, 0x5cb0a9dcu, 0x76f988dau, 0x983e5152u, 0xa831c66du, 0xb00327c8u, 0xbf597fc7u,
+    0xc6e00bf3u, 0xd5a79147u, 0x06ca6351u, 0x14292967u, 0x27b70a85u, 0x2e1b2138u, 0x4d2c6dfcu,
+    0x53380d13u, 0x650a7354u, 0x766a0abbu, 0x81c2c92eu, 0x92722c85u, 0xa2bfe8a1u, 0xa81a664bu,
+    0xc24b8b70u, 0xc76c51a3u, 0xd192e819u, 0xd6990624u, 0xf40e3585u, 0x106aa070u, 0x19a4c116u,
+    0x1e376c08u, 0x2748774cu, 0x34b0bcb5u, 0x391c0cb3u, 0x4ed8aa4au, 0x5b9cca4fu, 0x682e6ff3u,
+    0x748f82eeu, 0x78a5636fu, 0x84c87814u, 0x8cc70208u, 0x90befffau, 0xa4506cebu, 0xbef9a3f7u,
+    0xc67178f2u};
 
 inline constexpr std::uint32_t k_initial_state[8] = {0x6a09e667u, 0xbb67ae85u, 0x3c6ef372u,
                                                      0xa54ff53au, 0x510e527fu, 0x9b05688cu,
@@ -6610,8 +6537,7 @@ inline std::uint32_t rotr(std::uint32_t x, unsigned n) {
     return (x >> n) | (x << (32u - n));
 }
 
-inline void transform_block(std::array<std::uint32_t, 8> &h,
-                            const std::uint8_t block[64]) {
+inline void transform_block(std::array<std::uint32_t, 8> &h, const std::uint8_t block[64]) {
     std::uint32_t w[64];
     for (std::size_t i = 0; i < 16; ++i) {
         w[i] = (static_cast<std::uint32_t>(block[i * 4]) << 24u) |
@@ -6663,16 +6589,12 @@ inline void transform_block(std::array<std::uint32_t, 8> &h,
 // One-shot SHA-256 over an arbitrary byte span (improvement #7). The digest
 // bytes are written big-endian, matching FIPS 180-4 and every other SHA-256
 // implementation.
-[[nodiscard]] inline std::array<std::uint8_t, 32>
-compute_sha256(tzip::span<const std::byte> data) {
-    std::array<std::uint32_t, 8> h = {{sha256_detail::k_initial_state[0],
-                                       sha256_detail::k_initial_state[1],
-                                       sha256_detail::k_initial_state[2],
-                                       sha256_detail::k_initial_state[3],
-                                       sha256_detail::k_initial_state[4],
-                                       sha256_detail::k_initial_state[5],
-                                       sha256_detail::k_initial_state[6],
-                                       sha256_detail::k_initial_state[7]}};
+[[nodiscard]] inline std::array<std::uint8_t, 32> compute_sha256(tzip::span<const std::byte> data) {
+    std::array<std::uint32_t, 8> h = {
+        {sha256_detail::k_initial_state[0], sha256_detail::k_initial_state[1],
+         sha256_detail::k_initial_state[2], sha256_detail::k_initial_state[3],
+         sha256_detail::k_initial_state[4], sha256_detail::k_initial_state[5],
+         sha256_detail::k_initial_state[6], sha256_detail::k_initial_state[7]}};
     std::uint8_t block[64];
     const std::uint8_t *src = reinterpret_cast<const std::uint8_t *>(data.data());
     const std::size_t n = data.size();
@@ -6713,8 +6635,10 @@ compute_sha256(tzip::span<const std::byte> data) {
     std::array<std::uint8_t, 32> digest{};
     for (int i = 0; i < 8; ++i) {
         digest[static_cast<std::size_t>(i) * 4] = static_cast<std::uint8_t>((h[i] >> 24u) & 0xFFu);
-        digest[static_cast<std::size_t>(i) * 4 + 1] = static_cast<std::uint8_t>((h[i] >> 16u) & 0xFFu);
-        digest[static_cast<std::size_t>(i) * 4 + 2] = static_cast<std::uint8_t>((h[i] >> 8u) & 0xFFu);
+        digest[static_cast<std::size_t>(i) * 4 + 1] =
+            static_cast<std::uint8_t>((h[i] >> 16u) & 0xFFu);
+        digest[static_cast<std::size_t>(i) * 4 + 2] =
+            static_cast<std::uint8_t>((h[i] >> 8u) & 0xFFu);
         digest[static_cast<std::size_t>(i) * 4 + 3] = static_cast<std::uint8_t>(h[i] & 0xFFu);
     }
     return digest;
@@ -6722,21 +6646,15 @@ compute_sha256(tzip::span<const std::byte> data) {
 
 } // namespace tzip
 
-
-
-
 // =====================================================================
 // --- archive.hpp ---
 // ===============================================================================
 #include <chrono>
 #include <cstddef>
 
-
-
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-
 
 #include <string>
 #include <string_view>
@@ -6769,8 +6687,7 @@ class archive_writer {
     archive_writer(archive_writer &&other) noexcept
         : settings_{std::move(other.settings_)}, stream_{std::move(other.stream_)},
           path_{std::move(other.path_)}, entries_{std::move(other.entries_)},
-          body_bytes_{other.body_bytes_},
-          finalized_{other.finalized_} {}
+          body_bytes_{other.body_bytes_}, finalized_{other.finalized_} {}
 
     [[nodiscard]] result<void> open(const std::filesystem::path &path) {
         close();
@@ -6810,8 +6727,8 @@ class archive_writer {
         // guards against.
         if (std::filesystem::is_symlink(disk_path)) {
             std::string target = std::filesystem::read_symlink(disk_path).string();
-            std::string name = archive_name.empty() ? disk_path.filename().string()
-                                                    : std::string(archive_name);
+            std::string name =
+                archive_name.empty() ? disk_path.filename().string() : std::string(archive_name);
             std::uint64_t mtime = 0;
             std::error_code e_mtime;
             auto mtime_file = std::filesystem::last_write_time(disk_path, e_mtime);
@@ -6887,9 +6804,9 @@ class archive_writer {
     // rejected rather than followed or dereferenced, so packing a tree
     // cannot escape the requested root through a link cycle or an absolute
     // symlink target.
-    [[nodiscard]] result<void>
-    add_directory(const std::filesystem::path &dir,
-                  std::string_view archive_prefix = {}, bool follow_symlinks = false) {
+    [[nodiscard]] result<void> add_directory(const std::filesystem::path &dir,
+                                             std::string_view archive_prefix = {},
+                                             bool follow_symlinks = false) {
         if (finalized_ || !stream_.is_open()) {
             return tzip::unexpected{error{error_code::invalid_state}};
         }
@@ -6917,9 +6834,8 @@ class archive_writer {
             bool is_symlink;
         };
         std::vector<member> members;
-        auto collect = [&members, follow_symlinks](
-                           const std::filesystem::path &p,
-                           auto &self) -> result<void> {
+        auto collect = [&members, follow_symlinks](const std::filesystem::path &p,
+                                                   auto &self) -> result<void> {
             std::error_code e;
             if (std::filesystem::is_symlink(p, e) && !e) {
                 if (!follow_symlinks) {
@@ -6971,15 +6887,13 @@ class archive_writer {
         if (!c)
             return c;
 
-        std::stable_sort(members.begin(), members.end(),
-                         [](const member &a, const member &b) {
-                             return a.canonical < b.canonical;
-                         });
+        std::stable_sort(members.begin(), members.end(), [](const member &a, const member &b) {
+            return a.canonical < b.canonical;
+        });
         for (const auto &m : members) {
             const auto &p = m.canonical;
             std::error_code e;
-            std::string rel =
-                std::filesystem::path(p).lexically_relative(canonical_dir).string();
+            std::string rel = std::filesystem::path(p).lexically_relative(canonical_dir).string();
             // Weakly-canonical paths never carry `.` components, but guard
             // against platform surprises before they reach the validator.
             if (!utf8::is_valid(rel) || !utf8::is_safe_name(rel)) {
@@ -7104,8 +7018,7 @@ class archive_writer {
                 std::size_t window = static_cast<std::size_t>(
                     std::min<std::uint64_t>(remaining, settings_.block_size));
                 pending.push_back({tzip::span<const std::byte>(data.data() + pos, window),
-                                   window == remaining,
-                                   static_cast<std::uint64_t>(pos)});
+                                   window == remaining, static_cast<std::uint64_t>(pos)});
                 pos += window;
                 remaining -= window;
             }
@@ -7135,9 +7048,10 @@ class archive_writer {
             futs.reserve(pending.size());
             for (const auto &p : pending) {
                 if (pool.enabled()) {
-                    futs.push_back(pool.submit([p, compress_one]() -> result<std::vector<std::byte>> {
-                        return compress_one(p);
-                    }));
+                    futs.push_back(
+                        pool.submit([p, compress_one]() -> result<std::vector<std::byte>> {
+                            return compress_one(p);
+                        }));
                 } else {
                     futs.push_back({});
                     auto direct = compress_one(p);
@@ -7305,9 +7219,9 @@ class archive_writer {
 
     // Compresses one window. All-zero windows become sparse zero blocks
     // (v1.8); everything else goes through the ordinary codec.
-        [[nodiscard]] result<std::vector<std::byte>>
-    compress_window(tzip::span<const std::byte> window, bool is_last,
-                    std::uint64_t out_offset = 0u) {
+    [[nodiscard]] result<std::vector<std::byte>> compress_window(tzip::span<const std::byte> window,
+                                                                 bool is_last,
+                                                                 std::uint64_t out_offset = 0u) {
         if (is_zero_window(window)) {
             // A sparse block carries no payload; the 13-byte header stores
             // the crc32 of the zero run it decodes to.
@@ -7321,8 +7235,7 @@ class archive_writer {
     // bits (0120000), so extract() can recreate the link instead of a
     // regular file. Legacy readers see an ordinary entry containing the
     // target string and extract it as a regular file — harmless.
-    [[nodiscard]] result<void> add_symlink(std::string_view name,
-                                           const std::string &link_target,
+    [[nodiscard]] result<void> add_symlink(std::string_view name, const std::string &link_target,
                                            std::uint64_t mtime_ns) {
         std::uint32_t mode = (0120000u | 0777u) & 0xFFFFu;
         tzip::span<const std::byte> target_bytes(
@@ -7544,9 +7457,10 @@ class archive_reader {
             std::uint32_t blocks_seen = 0;
             std::uint64_t scan_pos = data_pos;
             while (scan_pos + block_header_len <= bidx_pos) {
-                const std::uint8_t type = std::to_integer<std::uint8_t>(
-                    view[static_cast<std::size_t>(scan_pos)]);
-                std::uint32_t comp = le::load_u32(view, static_cast<std::size_t>(scan_pos) + comp_off);
+                const std::uint8_t type =
+                    std::to_integer<std::uint8_t>(view[static_cast<std::size_t>(scan_pos)]);
+                std::uint32_t comp =
+                    le::load_u32(view, static_cast<std::size_t>(scan_pos) + comp_off);
                 std::uint32_t uncomp =
                     le::load_u32(view, static_cast<std::size_t>(scan_pos) + uncomp_off);
                 std::uint32_t stored_crc =
@@ -7612,14 +7526,15 @@ class archive_reader {
         const std::size_t prefix_len = dictionary_prefix_size();
         out.resize(static_cast<std::size_t>(entry.size));
 
-        auto decode_one = [this, &view, &layout, is_v1, prefix_len](std::size_t index)
-                              -> result<std::pair<std::vector<std::byte>, bool>> {
+        auto decode_one =
+            [this, &view, &layout, is_v1,
+             prefix_len](std::size_t index) -> result<std::pair<std::vector<std::byte>, bool>> {
             const auto &b = layout[index];
             block_decoder dec;
             std::vector<std::byte> block_out;
             if (has_dictionary()) {
                 dec.load_prefix(tzip::span<const std::byte>(dict_->corpus_tail.data(),
-                                                           dict_->corpus_tail.size()));
+                                                            dict_->corpus_tail.size()));
             }
             // v1.8 filtered archives: the decoder strips the filter marker
             // and inverts the transform so the restored bytes pass the
@@ -7630,9 +7545,9 @@ class archive_reader {
             for (std::size_t k = 0; k < index; ++k) {
                 block_out_off += static_cast<std::uint64_t>(layout[k].uncomp);
             }
-            auto r = dec.decode(view.subspan(b.offset, static_cast<std::size_t>(b.total)), 0u,
-                                block_out, false, true, is_v1 ? 1u : 0u, archive_filter(),
-                                block_out_off);
+            auto r =
+                dec.decode(view.subspan(b.offset, static_cast<std::size_t>(b.total)), 0u, block_out,
+                           false, true, is_v1 ? 1u : 0u, archive_filter(), block_out_off);
             if (!r) {
                 error e = r.error();
                 if (!e.has_block_index())
@@ -7666,9 +7581,8 @@ class archive_reader {
         // accumulated destination offset; their CRC was verified during the
         // layout scan. Only compressed blocks pay for the decoder and the
         // pool.
-        auto copy_stored = [&view, this, &layout, &out, block_header_len](std::size_t index,
-                                                                          std::size_t dst_off)
-                               -> result<void> {
+        auto copy_stored = [&view, this, &layout, &out, block_header_len](
+                               std::size_t index, std::size_t dst_off) -> result<void> {
             const auto &b = layout[index];
             const std::size_t comp = static_cast<std::size_t>(b.total) - block_header_len;
             auto raw = view.subspan(static_cast<std::size_t>(b.offset) + block_header_len, comp);
@@ -7690,10 +7604,9 @@ class archive_reader {
                     return tzip::unexpected{error{error_code::corrupt_data, index}};
                 }
                 auto restored =
-                    apply_filter(raw.subspan(1u), want, true,
-                                 static_cast<std::uint64_t>(dst_off));
-                if (crc32::compute_best(tzip::span<const std::byte>(restored.data(), restored.size())) !=
-                    b.stored_crc) {
+                    apply_filter(raw.subspan(1u), want, true, static_cast<std::uint64_t>(dst_off));
+                if (crc32::compute_best(tzip::span<const std::byte>(
+                        restored.data(), restored.size())) != b.stored_crc) {
                     return tzip::unexpected{error{error_code::checksum_mismatch, index}};
                 }
                 std::copy(restored.begin(), restored.end(),
@@ -7709,8 +7622,8 @@ class archive_reader {
         // serial and parallel paths: verify the marker, invert the filter
         // and check the CRC over the restored bytes.
         auto restore_stored = [&view, this, &layout, block_header_len](
-                                  const on_disk_block &b, std::size_t index)
-                                  -> result<std::vector<std::byte>> {
+                                  const on_disk_block &b,
+                                  std::size_t index) -> result<std::vector<std::byte>> {
             const std::size_t comp = static_cast<std::size_t>(b.total) - block_header_len;
             auto raw = view.subspan(static_cast<std::size_t>(b.offset) + block_header_len, comp);
             std::uint64_t stored_out_off = 0u;
@@ -7737,8 +7650,8 @@ class archive_reader {
                 return tzip::unexpected{error{error_code::corrupt_data}};
             }
             auto restored = apply_filter(raw.subspan(1u), want, true, stored_out_off);
-            if (crc32::compute_best(tzip::span<const std::byte>(restored.data(), restored.size())) !=
-                b.stored_crc) {
+            if (crc32::compute_best(tzip::span<const std::byte>(restored.data(),
+                                                                restored.size())) != b.stored_crc) {
                 return tzip::unexpected{error{error_code::checksum_mismatch}};
             }
             return restored;
@@ -7763,7 +7676,8 @@ class archive_reader {
                 if (!r->second)
                     return tzip::unexpected{error{error_code::checksum_mismatch, i}};
                 std::copy(r->first.begin() + static_cast<std::ptrdiff_t>(prefix_len),
-                          r->first.begin() + static_cast<std::ptrdiff_t>(prefix_len + layout[i].uncomp),
+                          r->first.begin() +
+                              static_cast<std::ptrdiff_t>(prefix_len + layout[i].uncomp),
                           out.data() + static_cast<std::ptrdiff_t>(dst_off));
                 dst_off += layout[i].uncomp;
             }
@@ -7771,14 +7685,17 @@ class archive_reader {
             // The futures stay aligned with layout indices: stored blocks
             // leave an empty optional so the collection pass walks blocks
             // and futures in lockstep.
-            std::vector<tzip::optional<std::future<result<std::pair<std::vector<std::byte>, bool>>>>> futs;
+            std::vector<
+                tzip::optional<std::future<result<std::pair<std::vector<std::byte>, bool>>>>>
+                futs;
             futs.resize(layout.size());
             std::vector<std::future<result<std::vector<std::byte>>>> stored_futs;
             for (std::size_t i = 0; i < layout.size(); ++i) {
                 if (!layout[i].is_stored) {
-                    futs[i] = pool.submit([i, decode_one]() -> result<std::pair<std::vector<std::byte>, bool>> {
-                        return decode_one(i);
-                    });
+                    futs[i] = pool.submit(
+                        [i, decode_one]() -> result<std::pair<std::vector<std::byte>, bool>> {
+                            return decode_one(i);
+                        });
                 } else {
                     // Stored payloads are CRC-checked (and, in v1.8
                     // filtered archives, marker-stripped and inverse-
@@ -7786,9 +7703,10 @@ class archive_reader {
                     // copied into the entry buffer in the collection
                     // pass below, exactly like the compressed blocks.
                     const auto &sb = layout[i];
-                    stored_futs.push_back(pool.submit([sb, i, restore_stored]() -> result<std::vector<std::byte>> {
-                        return restore_stored(sb, i);
-                    }));
+                    stored_futs.push_back(
+                        pool.submit([sb, i, restore_stored]() -> result<std::vector<std::byte>> {
+                            return restore_stored(sb, i);
+                        }));
                 }
             }
             std::size_t dst_off = 0;
@@ -7810,7 +7728,8 @@ class archive_reader {
                 if (!r->second)
                     return tzip::unexpected{error{error_code::checksum_mismatch, i}};
                 std::copy(r->first.begin() + static_cast<std::ptrdiff_t>(prefix_len),
-                          r->first.begin() + static_cast<std::ptrdiff_t>(prefix_len + layout[i].uncomp),
+                          r->first.begin() +
+                              static_cast<std::ptrdiff_t>(prefix_len + layout[i].uncomp),
                           out.data() + static_cast<std::ptrdiff_t>(dst_off));
                 dst_off += layout[i].uncomp;
             }
@@ -7819,7 +7738,8 @@ class archive_reader {
         if (out.size() != entry.size) {
             return tzip::unexpected{error{error_code::corrupt_data}};
         }
-        if (crc32::compute_best(tzip::span<const std::byte>(out.data(), out.size())) != entry.crc32) {
+        if (crc32::compute_best(tzip::span<const std::byte>(out.data(), out.size())) !=
+            entry.crc32) {
             return tzip::unexpected{error{error_code::checksum_mismatch}};
         }
 
@@ -7835,25 +7755,22 @@ class archive_reader {
             // contiguously after them. The 1.1 central index does not
             // record the per-entry block count, so the on-disk index is
             // read here to locate its end precisely.
-            auto on_disk_index = archive_serial::read_block_index(
-                view, static_cast<std::size_t>(bidx_pos));
+            auto on_disk_index =
+                archive_serial::read_block_index(view, static_cast<std::size_t>(bidx_pos));
             if (!on_disk_index) {
                 return tzip::unexpected{on_disk_index.error()};
             }
-            const std::size_t index_bytes =
-                4u + on_disk_index->size() * k_block_index_entry;
-            if (static_cast<std::uint64_t>(bidx_pos) + index_bytes + k_entry_sha256_size > data_.size()) {
+            const std::size_t index_bytes = 4u + on_disk_index->size() * k_block_index_entry;
+            if (static_cast<std::uint64_t>(bidx_pos) + index_bytes + k_entry_sha256_size >
+                data_.size()) {
                 return tzip::unexpected{error{error_code::unexpected_end_of_data}};
             }
             std::array<std::uint8_t, 32> stored_digest{};
-            const std::size_t digest_off =
-                static_cast<std::size_t>(bidx_pos) + index_bytes;
+            const std::size_t digest_off = static_cast<std::size_t>(bidx_pos) + index_bytes;
             for (std::size_t i = 0; i < 32u; ++i) {
-                stored_digest[i] = std::to_integer<std::uint8_t>(
-                    data_[digest_off + i]);
+                stored_digest[i] = std::to_integer<std::uint8_t>(data_[digest_off + i]);
             }
-            if (compute_sha256(
-                    tzip::span<const std::byte>(out.data(), out.size())) !=
+            if (compute_sha256(tzip::span<const std::byte>(out.data(), out.size())) !=
                 stored_digest) {
                 return tzip::unexpected{error{error_code::checksum_mismatch}};
             }
@@ -7933,25 +7850,24 @@ class archive_reader {
             // decoder exactly like the extraction path.
             if (has_dictionary()) {
                 dec.load_prefix(tzip::span<const std::byte>(dict_->corpus_tail.data(),
-                                                           dict_->corpus_tail.size()));
+                                                            dict_->corpus_tail.size()));
             }
             auto r = dec.decode(
                 view.subspan(static_cast<std::size_t>(data_pos), static_cast<std::size_t>(total)),
-                0u, block_out, true, true, is_v1 ? 1u : 0u, archive_filter(),
-                repair_block_out_off);
+                0u, block_out, true, true, is_v1 ? 1u : 0u, archive_filter(), repair_block_out_off);
             // The block's own CRC covers only its payload, so verify the
             // freshly decoded slice without the prefix.
-            bool crc_ok = r.has_value() &&
-                          block_out.size() >= repair_prefix_len + uncomp &&
+            bool crc_ok = r.has_value() && block_out.size() >= repair_prefix_len + uncomp &&
                           crc32::compute_best(tzip::span<const std::byte>(
                               block_out.data() + repair_prefix_len, uncomp)) == stored_crc;
             block_repair_report::block_status status{index, crc_ok,
                                                      static_cast<std::uint64_t>(uncomp),
                                                      static_cast<std::uint64_t>(block_out.size())};
             if (crc_ok) {
-                report.recovered.insert(report.recovered.end(),
-                                        block_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len),
-                                        block_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len + uncomp));
+                report.recovered.insert(
+                    report.recovered.end(),
+                    block_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len),
+                    block_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len + uncomp));
             } else if (rebuild) {
                 // The certified decode failed, but the header and Huffman
                 // trees may still be intact: run the best-effort recovery
@@ -7962,24 +7878,21 @@ class archive_reader {
                 std::vector<std::byte> rebuild_out;
                 if (has_dictionary()) {
                     dec.load_prefix(tzip::span<const std::byte>(dict_->corpus_tail.data(),
-                                                               dict_->corpus_tail.size()));
+                                                                dict_->corpus_tail.size()));
                 }
                 std::size_t rebuild_decoded = dec.decode_recover(
                     view.subspan(static_cast<std::size_t>(data_pos),
                                  static_cast<std::size_t>(total)),
-                    0u, rebuild_out, is_v1 ? 1u : 0u,
-                    static_cast<std::size_t>(uncomp), archive_filter(),
-                    repair_block_out_off);
+                    0u, rebuild_out, is_v1 ? 1u : 0u, static_cast<std::size_t>(uncomp),
+                    archive_filter(), repair_block_out_off);
                 if (rebuild_decoded > 0u && rebuild_out.size() > repair_prefix_len) {
-                    const std::size_t salvage_len =
-                        std::min<std::size_t>(rebuild_out.size() - repair_prefix_len,
-                                              static_cast<std::size_t>(uncomp));
-                    report.recovered.insert(report.recovered.end(),
-                                            rebuild_out.begin() +
-                                                static_cast<std::ptrdiff_t>(repair_prefix_len),
-                                            rebuild_out.begin() +
-                                                static_cast<std::ptrdiff_t>(repair_prefix_len +
-                                                                          salvage_len));
+                    const std::size_t salvage_len = std::min<std::size_t>(
+                        rebuild_out.size() - repair_prefix_len, static_cast<std::size_t>(uncomp));
+                    report.recovered.insert(
+                        report.recovered.end(),
+                        rebuild_out.begin() + static_cast<std::ptrdiff_t>(repair_prefix_len),
+                        rebuild_out.begin() +
+                            static_cast<std::ptrdiff_t>(repair_prefix_len + salvage_len));
                     status.recovered_bytes = static_cast<std::uint64_t>(salvage_len);
                     status.partial = true;
                 }
@@ -8032,8 +7945,7 @@ class archive_reader {
         if ((entry.mode & 0170000u) == 0120000u) {
             std::filesystem::remove(canonical_target, ec);
             std::filesystem::create_symlink(
-                std::string(reinterpret_cast<const char *>(bytes.data()),
-                            bytes.size()),
+                std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()),
                 canonical_target, ec);
             if (ec)
                 return tzip::unexpected{error{error_code::io_error}};
@@ -8199,17 +8111,12 @@ class archive_reader {
 
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- stream.hpp ---
 // ===============================================================================
 #include <cstddef>
 #include <cstring>
 #include <cstdint>
-
-
-
 
 #include <vector>
 
@@ -8406,12 +8313,12 @@ class stream_decompressor {
         if (read_pos_ != 0) {
             compact_buffer();
         }
-    // A raw tzc stream may begin with the 4-byte magic "TZC\x01" or the
-    // v1.8 extended 8-byte header "TZC\x02" (used by filtered streams to
-    // carry the filter id). Detection is unambiguous: a legacy block always
-    // starts with a valid block type byte (0 = stored, 1/2 = compressed),
-    // while both magics start with 0x54 ('T'), which is not a valid type.
-    // We strip the header from the decoder's view of the bitstream once.
+        // A raw tzc stream may begin with the 4-byte magic "TZC\x01" or the
+        // v1.8 extended 8-byte header "TZC\x02" (used by filtered streams to
+        // carry the filter id). Detection is unambiguous: a legacy block always
+        // starts with a valid block type byte (0 = stored, 1/2 = compressed),
+        // while both magics start with 0x54 ('T'), which is not a valid type.
+        // We strip the header from the decoder's view of the bitstream once.
         if (!magic_checked_) {
             const auto first = static_cast<std::uint8_t>(buffered_[read_pos_]);
             if (buffered_.size() - read_pos_ >= 4u && first != 0u && first != 1u && first != 2u) {
@@ -8424,8 +8331,7 @@ class stream_decompressor {
                     // The extended header carries the filter id in byte 4;
                     // bytes 5..7 are reserved and must be zero.
                     if (buffered_.size() - read_pos_ >= k_tzc_stream_header_size) {
-                        const auto flags = std::to_integer<std::uint8_t>(
-                            buffered_[read_pos_ + 4u]);
+                        const auto flags = std::to_integer<std::uint8_t>(buffered_[read_pos_ + 4u]);
                         if (flags == k_tzc_stream_flag_filter_delta) {
                             filter_ = filter_mode::delta;
                         } else if (flags == k_tzc_stream_flag_filter_x86) {
@@ -8470,8 +8376,8 @@ class stream_decompressor {
             // The block's position in the decoded output is the size
             // accumulated so far; filtered transforms (x86) need it to
             // anchor their absolute/relative address conversion.
-            auto r = dec.decode(tzip::span<const std::byte>(buffered_.data() + read_pos_, total), 0u,
-                                block_out, false, true, 0u, filter_,
+            auto r = dec.decode(tzip::span<const std::byte>(buffered_.data() + read_pos_, total),
+                                0u, block_out, false, true, 0u, filter_,
                                 static_cast<std::uint64_t>(decoded.size()));
             if (!r)
                 return tzip::unexpected{r.error()};
@@ -8531,8 +8437,6 @@ class stream_decompressor {
 };
 
 } // namespace tzip
-
-
 
 // =====================================================================
 // --- buffer_pool.hpp ---
@@ -8617,8 +8521,6 @@ class buffer_pool {
 } // namespace detail
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- api.hpp ---
 // ===============================================================================
@@ -8628,12 +8530,6 @@ class buffer_pool {
 #include <future>
 
 #include <vector>
-
-
-
-
-
-
 
 namespace tzip {
 
@@ -8660,8 +8556,7 @@ inline std::shared_ptr<detail::buffer_pool> make_compress_pool(const compress_se
     if (w <= 1) {
         return nullptr;
     }
-    return std::make_shared<detail::buffer_pool>(static_cast<std::size_t>(w),
-                                                 settings.block_size);
+    return std::make_shared<detail::buffer_pool>(static_cast<std::size_t>(w), settings.block_size);
 }
 
 inline void write_stream_magic(std::vector<std::byte> &dst,
@@ -8705,7 +8600,7 @@ parallel_compress(tzip::span<const std::byte> input, compress_settings settings)
         const tzip::span<const std::byte> win = input.subspan(off, len);
         if (pool.enabled()) {
             futs.push_back(pool.submit([win, settings, is_last, block, off,
-                                       ws = workspace]() -> result<std::vector<std::byte>> {
+                                        ws = workspace]() -> result<std::vector<std::byte>> {
                 // Each worker grabs a reusable workspace from the pool,
                 // compresses into it, and hands the same buffer back to the
                 // collector via its future: the pool never holds two
@@ -8734,7 +8629,8 @@ parallel_compress(tzip::span<const std::byte> input, compress_settings settings)
             for (std::size_t j = 1; j < n_blocks; ++j) {
                 const std::size_t o2 = j * block;
                 const std::size_t l2 = std::min(block, input.size() - o2);
-                auto r = compress_block(input.subspan(o2, l2), settings, o2 + l2 == input.size(), o2);
+                auto r =
+                    compress_block(input.subspan(o2, l2), settings, o2 + l2 == input.size(), o2);
                 if (!r)
                     return tzip::unexpected{r.error()};
                 output.insert(output.end(), r->begin(), r->end());
@@ -8763,9 +8659,7 @@ parallel_compress(tzip::span<const std::byte> input, compress_settings settings)
         results.push_back(block_result{i * block, std::move(r)});
     }
     std::sort(results.begin(), results.end(),
-              [](const block_result &a, const block_result &b) {
-                  return a.offset < b.offset;
-              });
+              [](const block_result &a, const block_result &b) { return a.offset < b.offset; });
     for (auto &br : results) {
         if (!br.data) {
             return tzip::unexpected{br.data.error()};
@@ -8781,8 +8675,7 @@ parallel_compress(tzip::span<const std::byte> input, compress_settings settings)
 // can be sliced and decoded concurrently; the decoder is reassembled in the
 // original block order, preserving the wire format byte-for-byte.
 [[nodiscard]] inline result<std::vector<std::byte>>
-parallel_decompress(tzip::span<const std::byte> input,
-                    const dictionary::dictionary_data *dict,
+parallel_decompress(tzip::span<const std::byte> input, const dictionary::dictionary_data *dict,
                     std::uint32_t reader_parallelism = 0) {
     if (input.size() < 4u)
         return tzip::unexpected{error{error_code::unexpected_end_of_data}};
@@ -8857,9 +8750,9 @@ parallel_decompress(tzip::span<const std::byte> input,
     // thread pool costs dispatch and allocation for a plain memcpy, so
     // they are resolved inline and out-of-band: the copy is verified
     // against the stored CRC and the prefix-skip rules apply afterwards.
-    auto decode_stored = [prefix_size, filter, &block_offsets](
-                             const block_view &v,
-                             std::size_t idx) -> result<std::vector<std::byte>> {
+    auto decode_stored = [prefix_size, filter,
+                          &block_offsets](const block_view &v,
+                                          std::size_t idx) -> result<std::vector<std::byte>> {
         constexpr std::size_t k_header = 13u;
         const std::uint32_t comp = le::load_u32(v.data, 1u);
         const std::uint32_t uncomp = le::load_u32(v.data, 5u);
@@ -8880,8 +8773,8 @@ parallel_decompress(tzip::span<const std::byte> input,
             }
             auto restored = apply_filter(raw.subspan(1u), filter, true,
                                          static_cast<std::uint64_t>(block_offsets[idx]));
-            if (crc32::compute_best(tzip::span<const std::byte>(restored.data(), restored.size())) !=
-                expected_crc) {
+            if (crc32::compute_best(tzip::span<const std::byte>(restored.data(),
+                                                                restored.size())) != expected_crc) {
                 return tzip::unexpected{error{error_code::checksum_mismatch, idx}};
             }
             if (prefix_size != 0 && restored.size() < prefix_size)
@@ -8900,19 +8793,16 @@ parallel_decompress(tzip::span<const std::byte> input,
                                    raw.end());
         return out;
     };
-    thread_pool pool(effective_parallelism(reader_parallelism == 0
-                                               ? k_default_reader_parallelism
-                                               : reader_parallelism));
+    thread_pool pool(effective_parallelism(reader_parallelism == 0 ? k_default_reader_parallelism
+                                                                   : reader_parallelism));
     auto decode_one = [tail, prefix_size, filter, &block_offsets](
-                          const block_view &v,
-                          std::size_t idx) -> result<std::vector<std::byte>> {
+                          const block_view &v, std::size_t idx) -> result<std::vector<std::byte>> {
         block_decoder dec;
         if (prefix_size != 0) {
             dec.load_prefix(tail);
         }
         std::vector<std::byte> out;
-        auto r = dec.decode(v.data, 0u, out, false, true, 0u, filter,
-                            block_offsets[idx]);
+        auto r = dec.decode(v.data, 0u, out, false, true, 0u, filter, block_offsets[idx]);
         if (!r) {
             error e = r.error();
             if (!e.has_block_index())
@@ -8954,10 +8844,10 @@ parallel_decompress(tzip::span<const std::byte> input,
     // the prefix materialization complicates the shared-slot layout.
     const std::size_t reader_workers =
         static_cast<std::size_t>(effective_parallelism(k_default_reader_parallelism));
-    auto scratch_pool = pool.enabled() && !has_prefix
-                            ? std::make_shared<detail::buffer_pool>(reader_workers,
-                                                                    k_default_block_size * 2u)
-                            : nullptr;
+    auto scratch_pool =
+        pool.enabled() && !has_prefix
+            ? std::make_shared<detail::buffer_pool>(reader_workers, k_default_block_size * 2u)
+            : nullptr;
     if (pool.enabled()) {
         for (std::size_t i = 0; i < blocks.size(); ++i) {
             const auto v = blocks[i];
@@ -8980,17 +8870,14 @@ parallel_decompress(tzip::span<const std::byte> input,
                         if (raw.empty())
                             return error{error_code::corrupt_data, i};
                         const auto marker = std::to_integer<std::uint8_t>(raw.front());
-                        if (!((marker == k_filter_marker_delta &&
-                               filter == filter_mode::delta) ||
-                              (marker == k_filter_marker_x86 &&
-                               filter == filter_mode::x86))) {
+                        if (!((marker == k_filter_marker_delta && filter == filter_mode::delta) ||
+                              (marker == k_filter_marker_x86 && filter == filter_mode::x86))) {
                             return error{error_code::corrupt_data, i};
                         }
                         auto restored = apply_filter(raw.subspan(1u), filter, true,
-                                                       static_cast<std::uint64_t>(off));
-                        if (crc32::compute_best(
-                                tzip::span<const std::byte>(restored.data(),
-                                                            restored.size())) != expected_crc) {
+                                                     static_cast<std::uint64_t>(off));
+                        if (crc32::compute_best(tzip::span<const std::byte>(
+                                restored.data(), restored.size())) != expected_crc) {
                             return error{error_code::checksum_mismatch, i};
                         }
                         if (restored.size() != uncomp)
@@ -9017,9 +8904,8 @@ parallel_decompress(tzip::span<const std::byte> input,
                 });
                 continue;
             }
-            futs[i] = pool.submit([v, i, tail, prefix_size, filter, &output,
-                                       &block_offsets,
-                                       off = block_offsets[i], sp = scratch_pool]() -> error {
+            futs[i] = pool.submit([v, i, tail, prefix_size, filter, &output, &block_offsets,
+                                   off = block_offsets[i], sp = scratch_pool]() -> error {
                 if (sp) {
                     block_decoder dec;
                     std::vector<std::byte> scratch = sp->acquire(v.data.size());
@@ -9040,8 +8926,8 @@ parallel_decompress(tzip::span<const std::byte> input,
                     dec.load_prefix(tail);
                 }
                 std::vector<std::byte> block_out;
-                auto r = dec.decode(v.data, 0u, block_out, false, true, 0u, filter,
-                                    block_offsets[i]);
+                auto r =
+                    dec.decode(v.data, 0u, block_out, false, true, 0u, filter, block_offsets[i]);
                 if (!r) {
                     error e = r.error();
                     if (!e.has_block_index())
@@ -9050,14 +8936,16 @@ parallel_decompress(tzip::span<const std::byte> input,
                 }
                 if (*r != v.data.size())
                     return error{error_code::corrupt_data, i};
-                if (block_out.size() != prefix_size + static_cast<std::size_t>(le::load_u32(v.data, 5u)))
+                if (block_out.size() !=
+                    prefix_size + static_cast<std::size_t>(le::load_u32(v.data, 5u)))
                     return error{error_code::corrupt_data, i};
                 auto dst = output.data() + static_cast<std::ptrdiff_t>(off);
-                std::copy(block_out.begin() + static_cast<std::ptrdiff_t>(prefix_size), block_out.end(), dst);
+                std::copy(block_out.begin() + static_cast<std::ptrdiff_t>(prefix_size),
+                          block_out.end(), dst);
                 return {};
             });
         }
-        
+
         for (std::size_t i = 0; i < futs.size(); ++i) {
             if (!futs[i].has_value())
                 continue;
@@ -9077,13 +8965,13 @@ parallel_decompress(tzip::span<const std::byte> input,
         for (std::size_t i = 0; i < blocks.size(); ++i) {
             const auto v = blocks[i];
             const std::uint8_t type = std::to_integer<std::uint8_t>(v.data.front());
-            result<std::vector<std::byte>> r =
-                type == static_cast<std::uint8_t>(block_type::stored)
-                    ? decode_stored(v, i)
-                    : decode_one(v, i);
+            result<std::vector<std::byte>> r = type == static_cast<std::uint8_t>(block_type::stored)
+                                                   ? decode_stored(v, i)
+                                                   : decode_one(v, i);
             if (!r)
                 return tzip::unexpected{r.error()};
-            std::copy(r->begin(), r->end(), output.data() + static_cast<std::ptrdiff_t>(block_offsets[i]));
+            std::copy(r->begin(), r->end(),
+                      output.data() + static_cast<std::ptrdiff_t>(block_offsets[i]));
         }
     }
     return output;
@@ -9128,15 +9016,14 @@ compress(tzip::span<const std::byte> input, compress_settings settings = k_setti
 // corpus tail that dictionary-backed blocks reference through their match
 // distances; it must be the same dictionary the encoder used.
 [[nodiscard]] inline result<std::vector<std::byte>>
-decompress(tzip::span<const std::byte> input,
-           const dictionary::dictionary_data *dict = nullptr,
+decompress(tzip::span<const std::byte> input, const dictionary::dictionary_data *dict = nullptr,
            std::uint32_t reader_parallelism = 0) {
     if (input.empty()) {
         return tzip::unexpected{error{error_code::unexpected_end_of_data}};
     }
-    const bool parallel = effective_parallelism(reader_parallelism == 0
-                                                ? k_default_reader_parallelism
-                                                : reader_parallelism) > 1;
+    const bool parallel =
+        effective_parallelism(reader_parallelism == 0 ? k_default_reader_parallelism
+                                                      : reader_parallelism) > 1;
     if (parallel && input.size() >= 17u) {
         // A single 13-byte header block decodes faster inline than through
         // the pool; parallel slicing only pays off with two or more blocks.
@@ -9268,14 +9155,13 @@ compress_file(const std::filesystem::path &input_path, const std::filesystem::pa
     if (file_size <= k_file_parallel_threshold && stream_workers(settings) > 1) {
         in.seekg(0, std::ios::beg);
         std::vector<std::byte> data(file_size);
-        in.read(reinterpret_cast<char *>(data.data()),
-                static_cast<std::streamsize>(file_size));
+        in.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(file_size));
         if (in.fail() && !in.eof()) {
             return tzip::unexpected{error{error_code::io_error}};
         }
-        auto r = compress(tzip::span<const std::byte>(data.data(),
-                                                     static_cast<std::size_t>(in.gcount())),
-                          std::move(settings));
+        auto r = compress(
+            tzip::span<const std::byte>(data.data(), static_cast<std::size_t>(in.gcount())),
+            std::move(settings));
         if (!r)
             return tzip::unexpected{r.error()};
         std::ofstream out(output_path, std::ios::binary | std::ios::trunc);
@@ -9367,14 +9253,12 @@ decompress_file(const std::filesystem::path &input_path, const std::filesystem::
     if (parallel && file_size <= k_file_parallel_threshold) {
         in.seekg(0, std::ios::beg);
         std::vector<std::byte> data(file_size);
-        in.read(reinterpret_cast<char *>(data.data()),
-                static_cast<std::streamsize>(file_size));
+        in.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(file_size));
         if (in.fail() && !in.eof()) {
             return tzip::unexpected{error{error_code::io_error}};
         }
-        auto r = decompress(tzip::span<const std::byte>(data.data(),
-                                                       static_cast<std::size_t>(in.gcount())),
-                            dict);
+        auto r = decompress(
+            tzip::span<const std::byte>(data.data(), static_cast<std::size_t>(in.gcount())), dict);
         if (!r)
             return tzip::unexpected{r.error()};
         std::ofstream out(output_path, std::ios::binary | std::ios::trunc);
@@ -9402,14 +9286,9 @@ decompress_file(const std::filesystem::path &input_path, const std::filesystem::
 
 } // namespace tzip
 
-
-
 // =====================================================================
 // --- dictionary_builder.hpp ---
 // ===============================================================================
-
-
-
 
 #include <vector>
 
@@ -9444,8 +9323,7 @@ inline constexpr std::size_t k_training_block_size = 64u * 1024u;
 // is stored in the dictionary header for provenance.
 [[nodiscard]] inline dictionary_data
 build_from(const std::vector<tzip::span<const std::byte>> &corpus,
-           std::size_t window_size = k_default_window,
-           std::uint32_t hash_bits = 16) {
+           std::size_t window_size = k_default_window, std::uint32_t hash_bits = 16) {
     dictionary_data d{};
     if (window_size == 0 || window_size > k_max_dictionary_window) {
         return d;
@@ -9472,8 +9350,7 @@ build_from(const std::vector<tzip::span<const std::byte>> &corpus,
         if (!chunk.empty()) {
             std::size_t keep = std::min(chunk.size(), window_size);
             d.corpus_tail.insert(d.corpus_tail.end(),
-                                 chunk.end() - static_cast<std::ptrdiff_t>(keep),
-                                 chunk.end());
+                                 chunk.end() - static_cast<std::ptrdiff_t>(keep), chunk.end());
         }
     }
     if (d.corpus_tail.size() > window_size) {
@@ -9672,19 +9549,19 @@ typedef struct {
  * --------------------------------------------------------------------------- */
 typedef struct {
     tzip_c_preset preset;
-    size_t block_size;        /* 0 = default (256 KiB) */
-    size_t window_size;       /* 0 = default (1 MiB) */
-    uint32_t hash_bits;       /* 0 = default (16; fastest/fast/raw use 14) */
-    uint32_t max_chain;       /* 0 = default */
-    uint32_t max_chain_lazy;  /* 0 = default */
-    uint32_t nice_length;     /* 0 = default */
-    int lazy_match;           /* 0 = default */
-    int cost_model;           /* 0 = default */
-    uint32_t max_iterations;  /* 0 = default */
-    uint32_t parallelism;     /* 0 = hardware concurrency */
-    int raw_mode;             /* 1 forces the v1.7 raw preset, 0 = preset rules */
-    uint8_t filter;           /* 0 none, 1 delta, 2 x86 (v1.8 pre-encoding filter) */
-    uint8_t checksum;         /* 0 CRC-32, 1 SHA-256 (v1.8 stronger entry checksum) */
+    size_t block_size;       /* 0 = default (256 KiB) */
+    size_t window_size;      /* 0 = default (1 MiB) */
+    uint32_t hash_bits;      /* 0 = default (16; fastest/fast/raw use 14) */
+    uint32_t max_chain;      /* 0 = default */
+    uint32_t max_chain_lazy; /* 0 = default */
+    uint32_t nice_length;    /* 0 = default */
+    int lazy_match;          /* 0 = default */
+    int cost_model;          /* 0 = default */
+    uint32_t max_iterations; /* 0 = default */
+    uint32_t parallelism;    /* 0 = hardware concurrency */
+    int raw_mode;            /* 1 forces the v1.7 raw preset, 0 = preset rules */
+    uint8_t filter;          /* 0 none, 1 delta, 2 x86 (v1.8 pre-encoding filter) */
+    uint8_t checksum;        /* 0 CRC-32, 1 SHA-256 (v1.8 stronger entry checksum) */
 } tzip_c_settings;
 
 /* Pre-encoding filter modes (v1.8), mirrored from tzip::filter_mode. */
@@ -9722,8 +9599,7 @@ const char *tzip_c_error_message(tzip_c_error error);
 
 /* Compress a memory buffer with the given preset. Returns an output whose
  * data must be freed with tzip_c_free() on success. */
-tzip_c_output tzip_c_compress(const void *input, size_t input_size,
-                              tzip_c_preset preset);
+tzip_c_output tzip_c_compress(const void *input, size_t input_size, tzip_c_preset preset);
 
 /* Decompress a memory buffer. The input is a raw tzc stream (with or without
  * the 4-byte "TZC\x01" magic). */
@@ -9740,8 +9616,7 @@ tzip_c_output tzip_c_decompress_settings(const void *input, size_t input_size,
  * =========================================================================== */
 
 /* Compress file in_file into file out_file as a raw tzc stream. */
-tzip_c_result tzip_c_compress_file(const char *in_file, const char *out_file,
-                                   tzip_c_preset preset);
+tzip_c_result tzip_c_compress_file(const char *in_file, const char *out_file, tzip_c_preset preset);
 
 /* Decompress a raw tzc stream file into out_file. */
 tzip_c_result tzip_c_decompress_file(const char *in_file, const char *out_file);
@@ -9755,8 +9630,7 @@ tzip_c_result tzip_c_pack_settings(const char *archive_path, const char *directo
 
 /* Unpack a .tzip archive into output_dir. On success the number of
  * extracted entries is written to *entries_out (may be NULL). */
-tzip_c_result tzip_c_unpack(const char *archive_path, const char *output_dir,
-                            size_t *entries_out);
+tzip_c_result tzip_c_unpack(const char *archive_path, const char *output_dir, size_t *entries_out);
 
 /* ===========================================================================
  * Dictionary API (trained dictionaries)
@@ -9769,12 +9643,11 @@ tzip_c_result tzip_c_train(const char *out_file, const char *const corpus_files[
 
 /* Compress a memory buffer using a trained dictionary file. The dictionary
  * must be the same one used to compress the data when decompressing. */
-tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size,
-                                   const char *dict_file, tzip_c_preset preset);
+tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size, const char *dict_file,
+                                   tzip_c_preset preset);
 
 /* Decompress a memory buffer that was compressed with a trained dictionary. */
-tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size,
-                                     const char *dict_file);
+tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size, const char *dict_file);
 
 /* ===========================================================================
  * Streaming API
@@ -9784,8 +9657,7 @@ tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size,
  * sink callback: on each emitted chunk, sink(ctx, data, size) is invoked.
  * Returns NULL on allocation failure. */
 tzip_c_stream *tzip_c_stream_compress_open(tzip_c_preset preset,
-                                           void (*sink)(void *ctx, const void *data,
-                                                        size_t size),
+                                           void (*sink)(void *ctx, const void *data, size_t size),
                                            void *ctx);
 
 /* Feed input bytes to the compressor. Returns 0 on success, the tzip_c
@@ -9800,8 +9672,7 @@ tzip_c_result tzip_c_stream_flush(tzip_c_stream *stream);
 /* Open a streaming decompressor that accumulates decoded bytes into the
  * callback (never receives dictionary-tail bytes). Returns NULL on
  * allocation failure. */
-tzip_c_stream *tzip_c_stream_decompress_open(void (*sink)(void *ctx, const void *data,
-                                                          size_t size),
+tzip_c_stream *tzip_c_stream_decompress_open(void (*sink)(void *ctx, const void *data, size_t size),
                                              void *ctx);
 
 /* Feed compressed bytes to the streaming decompressor. */
@@ -9829,8 +9700,6 @@ void tzip_c_free(void *ptr);
 
 #endif /* TZIP_C_H */
 
-
-
 // =====================================================================
 // --- Plain-C binding implementations ---
 // Discovered automatically by scripts/generate_amalgamated.py:
@@ -9849,7 +9718,7 @@ void tzip_c_free(void *ptr);
 // loop infinitely on re-emission (observed: the marker line is
 // printed 100+ times in the preprocessed output). See
 // https://github.com/Llucs/tzip — RULES_SUMMARY.md #9.
-# define TZIP_SINGLE_HH_PROVIDES_TZIP_C_IMPL
+#define TZIP_SINGLE_HH_PROVIDES_TZIP_C_IMPL
 
 // =====================================================================
 // --- tzip_c.cpp: implementation of the plain-C binding tzip_c.h ---
@@ -9877,7 +9746,6 @@ void tzip_c_free(void *ptr);
    - No exceptions leave this TU; every error returns a typed tzip_c_error.
    - English identifiers and comments only.
 */
-
 
 #include <cstdlib>
 #include <cstring>
@@ -9955,17 +9823,14 @@ namespace {
     return TZIP_C_DECOMPRESSION_FAILED;
 }
 
-template <typename T>
-[[nodiscard]] tzip_c_result to_c_result(const tzip::result<T> &r) noexcept {
+template <typename T> [[nodiscard]] tzip_c_result to_c_result(const tzip::result<T> &r) noexcept {
     if (r) {
         return {TZIP_C_OK, 0, 0};
     }
-    return {to_c(r.error()), r.error().block_index(),
-            r.error().has_block_index() ? 1 : 0};
+    return {to_c(r.error()), r.error().block_index(), r.error().has_block_index() ? 1 : 0};
 }
 
-[[nodiscard]] tzip::compress_settings
-to_settings(const tzip_c_settings *in) noexcept {
+[[nodiscard]] tzip::compress_settings to_settings(const tzip_c_settings *in) noexcept {
     tzip::compress_settings s = tzip::k_settings_normal;
     if (in == nullptr) {
         return s;
@@ -10034,16 +9899,15 @@ to_settings(const tzip_c_settings *in) noexcept {
     return s;
 }
 
-[[nodiscard]] tzip::result<tzip::dictionary::dictionary_data>
-load_dict(const char *dict_file) {
+[[nodiscard]] tzip::result<tzip::dictionary::dictionary_data> load_dict(const char *dict_file) {
     if (dict_file == nullptr) {
         return tzip::unexpected{tzip::error{tzip::error_code::invalid_argument}};
     }
     return tzip::dictionary::load_dictionary(std::filesystem::path{dict_file});
 }
 
-[[nodiscard]] std::vector<std::byte>
-read_file(const std::filesystem::path &path, tzip_c_error &out_error) {
+[[nodiscard]] std::vector<std::byte> read_file(const std::filesystem::path &path,
+                                               tzip_c_error &out_error) {
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in) {
         out_error = TZIP_C_FILE_NOT_FOUND;
@@ -10052,8 +9916,7 @@ read_file(const std::filesystem::path &path, tzip_c_error &out_error) {
     const auto size = static_cast<std::size_t>(in.tellg());
     in.seekg(0, std::ios::beg);
     std::vector<std::byte> data(size);
-    in.read(reinterpret_cast<char *>(data.data()),
-            static_cast<std::streamsize>(size));
+    in.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(size));
     if (!in) {
         out_error = TZIP_C_IO_ERROR;
         return {};
@@ -10084,9 +9947,8 @@ void own(std::vector<std::byte> vec, tzip_c_output &out) noexcept {
                                         const tzip_c_settings *settings,
                                         tzip_c_output &out) noexcept {
     try {
-        auto res = tzip::compress(
-            tzip::span<const std::byte>(src.data(), src.size()),
-            to_settings(settings));
+        auto res = tzip::compress(tzip::span<const std::byte>(src.data(), src.size()),
+                                  to_settings(settings));
         if (!res) {
             out = {nullptr, 0, to_c(res.error()), 0, 0};
             return TZIP_C_OK; // function-level failure reports via out
@@ -10102,13 +9964,11 @@ void own(std::vector<std::byte> vec, tzip_c_output &out) noexcept {
     }
 }
 
-[[nodiscard]] tzip_c_error
-decompress_buf(const std::vector<std::byte> &src,
-               const tzip::dictionary::dictionary_data *dict,
-               tzip_c_output &out) noexcept {
+[[nodiscard]] tzip_c_error decompress_buf(const std::vector<std::byte> &src,
+                                          const tzip::dictionary::dictionary_data *dict,
+                                          tzip_c_output &out) noexcept {
     try {
-        auto res = tzip::decompress(
-            tzip::span<const std::byte>(src.data(), src.size()), dict);
+        auto res = tzip::decompress(tzip::span<const std::byte>(src.data(), src.size()), dict);
         if (!res) {
             out = {nullptr, 0, to_c(res.error()), res.error().block_index(),
                    res.error().has_block_index() ? 1 : 0};
@@ -10125,8 +9985,7 @@ decompress_buf(const std::vector<std::byte> &src,
     }
 }
 
-[[nodiscard]] std::vector<std::byte>
-take_output(tzip_c_output &out) noexcept {
+[[nodiscard]] std::vector<std::byte> take_output(tzip_c_output &out) noexcept {
     std::vector<std::byte> data;
     if (out.data != nullptr && out.size != 0) {
         data.assign(static_cast<std::byte *>(out.data),
@@ -10140,9 +9999,8 @@ take_output(tzip_c_output &out) noexcept {
     return data;
 }
 
-[[nodiscard]] tzip_c_error
-write_file_bytes(const std::filesystem::path &path,
-                 const std::vector<std::byte> &data) noexcept {
+[[nodiscard]] tzip_c_error write_file_bytes(const std::filesystem::path &path,
+                                            const std::vector<std::byte> &data) noexcept {
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     if (!out) {
         return TZIP_C_IO_ERROR;
@@ -10238,16 +10096,14 @@ const char *tzip_c_error_message(tzip_c_error error) {
     return "unknown error";
 }
 
-tzip_c_output tzip_c_compress(const void *input, size_t input_size,
-                              tzip_c_preset preset) {
+tzip_c_output tzip_c_compress(const void *input, size_t input_size, tzip_c_preset preset) {
     tzip_c_output out{nullptr, 0, TZIP_C_OK, 0, 0};
     if (input == nullptr && input_size != 0) {
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     tzip_c_settings s{};
     s.preset = preset;
     (void)compress_buf(src, &s, out);
@@ -10260,9 +10116,8 @@ tzip_c_output tzip_c_decompress(const void *input, size_t input_size) {
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     (void)decompress_buf(src, nullptr, out);
     return out;
 }
@@ -10274,9 +10129,8 @@ tzip_c_output tzip_c_compress_settings(const void *input, size_t input_size,
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     (void)compress_buf(src, settings, out);
     return out;
 }
@@ -10288,9 +10142,8 @@ tzip_c_output tzip_c_decompress_settings(const void *input, size_t input_size,
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     (void)settings; // reserved: advanced settings route through the dict APIs
     (void)decompress_buf(src, nullptr, out);
     return out;
@@ -10324,8 +10177,7 @@ tzip_c_result tzip_c_compress_file(const char *in_file, const char *out_file,
     return {TZIP_C_OK, 0, 0};
 }
 
-tzip_c_result tzip_c_decompress_file(const char *in_file,
-                                     const char *out_file) {
+tzip_c_result tzip_c_decompress_file(const char *in_file, const char *out_file) {
     if (in_file == nullptr || out_file == nullptr) {
         return {TZIP_C_INVALID_ARGUMENT, 0, 0};
     }
@@ -10350,24 +10202,20 @@ tzip_c_result tzip_c_decompress_file(const char *in_file,
     return {TZIP_C_OK, 0, 0};
 }
 
-tzip_c_result tzip_c_pack_settings(const char *archive_path,
-                                   const char *path,
+tzip_c_result tzip_c_pack_settings(const char *archive_path, const char *path,
                                    const tzip_c_settings *settings) {
     if (archive_path == nullptr || path == nullptr) {
         return {TZIP_C_INVALID_ARGUMENT, 0, 0};
     }
     std::error_code ec;
-    const bool exists =
-        std::filesystem::exists(std::filesystem::path{path}, ec) && !ec;
+    const bool exists = std::filesystem::exists(std::filesystem::path{path}, ec) && !ec;
     if (!exists) {
         return {TZIP_C_FILE_NOT_FOUND, 0, 0};
     }
     try {
-        tzip::compress_settings cs =
-            settings ? to_settings(settings) : tzip::k_settings_normal;
+        tzip::compress_settings cs = settings ? to_settings(settings) : tzip::k_settings_normal;
         auto r = tzip::pack(std::filesystem::path{archive_path},
-                            std::vector<std::filesystem::path>{
-                                std::filesystem::path{path}},
+                            std::vector<std::filesystem::path>{std::filesystem::path{path}},
                             std::move(cs));
         if (!r) {
             return to_c_result(r);
@@ -10384,14 +10232,13 @@ tzip_c_result tzip_c_pack(const char *archive_path, const char *path) {
     return tzip_c_pack_settings(archive_path, path, nullptr);
 }
 
-tzip_c_result tzip_c_unpack(const char *archive_path,
-                            const char *output_dir, size_t *entries_out) {
+tzip_c_result tzip_c_unpack(const char *archive_path, const char *output_dir, size_t *entries_out) {
     if (archive_path == nullptr || output_dir == nullptr) {
         return {TZIP_C_INVALID_ARGUMENT, 0, 0};
     }
     try {
-        auto r = tzip::unpack(std::filesystem::path{archive_path},
-                              std::filesystem::path{output_dir});
+        auto r =
+            tzip::unpack(std::filesystem::path{archive_path}, std::filesystem::path{output_dir});
         if (!r) {
             return to_c_result(r);
         }
@@ -10406,8 +10253,7 @@ tzip_c_result tzip_c_unpack(const char *archive_path,
     }
 }
 
-tzip_c_result tzip_c_train(const char *out_file,
-                           const char *const corpus_files[],
+tzip_c_result tzip_c_train(const char *out_file, const char *const corpus_files[],
                            size_t corpus_count) {
     if (out_file == nullptr || (corpus_files == nullptr && corpus_count > 0)) {
         return {TZIP_C_INVALID_ARGUMENT, 0, 0};
@@ -10446,17 +10292,15 @@ tzip_c_result tzip_c_train(const char *out_file,
     return {TZIP_C_OK, 0, 0};
 }
 
-tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size,
-                                   const char *dict_file,
+tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size, const char *dict_file,
                                    tzip_c_preset preset) {
     tzip_c_output out{nullptr, 0, TZIP_C_OK, 0, 0};
     if (input == nullptr && input_size != 0) {
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     auto dict = load_dict(dict_file);
     if (!dict) {
         out.error = to_c(dict.error());
@@ -10467,9 +10311,8 @@ tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size,
     try {
         tzip::compress_settings cs = to_settings(&s);
         cs.dictionary = *dict;
-        auto res = tzip::compress(
-            tzip::span<const std::byte>(src.data(), src.size()),
-            std::move(cs));
+        auto res =
+            tzip::compress(tzip::span<const std::byte>(src.data(), src.size()), std::move(cs));
         if (!res) {
             out.error = to_c(res.error());
             return out;
@@ -10485,16 +10328,14 @@ tzip_c_output tzip_c_compress_dict(const void *input, size_t input_size,
     }
 }
 
-tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size,
-                                     const char *dict_file) {
+tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size, const char *dict_file) {
     tzip_c_output out{nullptr, 0, TZIP_C_OK, 0, 0};
     if (input == nullptr && input_size != 0) {
         out.error = TZIP_C_INVALID_ARGUMENT;
         return out;
     }
-    const std::vector<std::byte> src(
-        static_cast<const std::byte *>(input),
-        static_cast<const std::byte *>(input) + input_size);
+    const std::vector<std::byte> src(static_cast<const std::byte *>(input),
+                                     static_cast<const std::byte *>(input) + input_size);
     auto dict = load_dict(dict_file);
     if (!dict) {
         out.error = to_c(dict.error());
@@ -10508,9 +10349,9 @@ tzip_c_output tzip_c_decompress_dict(const void *input, size_t input_size,
 // Streaming API
 // ---------------------------------------------------------------------------
 
-tzip_c_stream *tzip_c_stream_compress_open(
-    tzip_c_preset preset,
-    void (*sink_cb)(void *ctx, const void *data, size_t size), void *ctx) {
+tzip_c_stream *
+tzip_c_stream_compress_open(tzip_c_preset preset,
+                            void (*sink_cb)(void *ctx, const void *data, size_t size), void *ctx) {
     if (sink_cb == nullptr) {
         return nullptr;
     }
@@ -10519,8 +10360,7 @@ tzip_c_stream *tzip_c_stream_compress_open(
     tzip::compress_settings cs = to_settings(&s);
     try {
         auto *handle = new c_compressor_handle{};
-        handle->compressor = tzip::stream_compressor(std::move(cs),
-                                                     &handle->sink);
+        handle->compressor = tzip::stream_compressor(std::move(cs), &handle->sink);
         handle->callback = sink_cb;
         handle->ctx = ctx;
         handle->watermark = 0;
@@ -10535,15 +10375,13 @@ tzip_c_stream *tzip_c_stream_compress_open(
 static void drain_compressor_sink(c_compressor_handle *handle) noexcept {
     const auto now = handle->sink.size();
     if (now > handle->watermark) {
-        handle->callback(handle->ctx,
-                         handle->sink.data() + handle->watermark,
+        handle->callback(handle->ctx, handle->sink.data() + handle->watermark,
                          now - handle->watermark);
         handle->watermark = now;
     }
 }
 
-int tzip_c_stream_write(tzip_c_stream *stream, const void *data,
-                        size_t size) {
+int tzip_c_stream_write(tzip_c_stream *stream, const void *data, size_t size) {
     if (stream == nullptr || (data == nullptr && size != 0)) {
         return static_cast<int>(TZIP_C_INVALID_ARGUMENT);
     }
@@ -10552,8 +10390,7 @@ int tzip_c_stream_write(tzip_c_stream *stream, const void *data,
         return static_cast<int>(TZIP_C_INVALID_STATE);
     }
     auto *handle = reinterpret_cast<c_compressor_handle *>(stream);
-    const auto input_span = tzip::span<const std::byte>(
-        static_cast<const std::byte *>(data), size);
+    const auto input_span = tzip::span<const std::byte>(static_cast<const std::byte *>(data), size);
     auto r = handle->compressor.write(input_span);
     if (!r) {
         return static_cast<int>(to_c(r.error()));
@@ -10579,8 +10416,9 @@ tzip_c_result tzip_c_stream_flush(tzip_c_stream *stream) {
     return {TZIP_C_OK, 0, 0};
 }
 
-tzip_c_stream *tzip_c_stream_decompress_open(
-    void (*sink_cb)(void *ctx, const void *data, size_t size), void *ctx) {
+tzip_c_stream *tzip_c_stream_decompress_open(void (*sink_cb)(void *ctx, const void *data,
+                                                             size_t size),
+                                             void *ctx) {
     if (sink_cb == nullptr) {
         return nullptr;
     }
@@ -10594,8 +10432,7 @@ tzip_c_stream *tzip_c_stream_decompress_open(
     }
 }
 
-int tzip_c_stream_read(tzip_c_stream *stream, const void *data,
-                       size_t size) {
+int tzip_c_stream_read(tzip_c_stream *stream, const void *data, size_t size) {
     if (stream == nullptr || (data == nullptr && size != 0)) {
         return static_cast<int>(TZIP_C_INVALID_ARGUMENT);
     }
@@ -10604,8 +10441,8 @@ int tzip_c_stream_read(tzip_c_stream *stream, const void *data,
         return static_cast<int>(TZIP_C_INVALID_STATE);
     }
     auto *handle = reinterpret_cast<c_decompressor_handle *>(stream);
-    auto r = handle->stream.write(tzip::span<const std::byte>(
-        static_cast<const std::byte *>(data), size));
+    auto r = handle->stream.write(
+        tzip::span<const std::byte>(static_cast<const std::byte *>(data), size));
     if (!r) {
         return static_cast<int>(to_c(r.error()));
     }
@@ -10810,33 +10647,46 @@ void print_help() {
     tzip::println("      tzip [-h|--help]");
     tzip::println("      tzip [-L|--license]");
     tzip::println("Archive commands (the .tzip container — multi-file, CRCs, repair):");
-    tzip::println("      {}compress files into <archive.tzip>", pad("tzip pack     <archive> <file> [file ...]", col_syn));
-    tzip::println("      {}extract all entries into <directory>", pad("tzip unpack   <archive> <directory>", col_syn));
-    tzip::println("      {}list entries; -l for details", pad("tzip list     <archive> [-l]", col_syn));
+    tzip::println("      {}compress files into <archive.tzip>",
+                  pad("tzip pack     <archive> <file> [file ...]", col_syn));
+    tzip::println("      {}extract all entries into <directory>",
+                  pad("tzip unpack   <archive> <directory>", col_syn));
+    tzip::println("      {}list entries; -l for details",
+                  pad("tzip list     <archive> [-l]", col_syn));
     tzip::println("      {}verify archive integrity", pad("tzip test     <archive>", col_syn));
-    tzip::println("      {}extract one entry verbatim into <output>", pad("tzip preview  <archive> <entry> <output>", col_syn));
-    tzip::println("      {}recover readable blocks of <entry> into <output>", pad("tzip repair   <archive> <entry> <output>", col_syn));
+    tzip::println("      {}extract one entry verbatim into <output>",
+                  pad("tzip preview  <archive> <entry> <output>", col_syn));
+    tzip::println("      {}recover readable blocks of <entry> into <output>",
+                  pad("tzip repair   <archive> <entry> <output>", col_syn));
     tzip::println("      {}show archive metadata", pad("tzip info     <archive>", col_syn));
     tzip::println("Raw stream commands (the tzc codec — single file):");
-    tzip::println("      {}compress <input> into <output> (or \"-\" for stdout)", pad("tzip compress <input> <output> [-f|-m|-r] [--filter=delta|x86]", col_syn));
-    tzip::println("      {}decompress <input> into <output> (or \"-\" for stdout)", pad("tzip decompress <input> <output>", col_syn));
-    tzip::println("      {}throughput & ratio test", pad("tzip bench    <file> [file ...] [-f|-m|-r]", col_syn));
+    tzip::println("      {}compress <input> into <output> (or \"-\" for stdout)",
+                  pad("tzip compress <input> <output> [-f|-m|-r] [--filter=delta|x86]", col_syn));
+    tzip::println("      {}decompress <input> into <output> (or \"-\" for stdout)",
+                  pad("tzip decompress <input> <output>", col_syn));
+    tzip::println("      {}throughput & ratio test",
+                  pad("tzip bench    <file> [file ...] [-f|-m|-r]", col_syn));
     tzip::println("Dictionary commands (v1.4 — train from representative data):");
-    tzip::println("      {}train <dict.bin> from <file> [file ...]", pad("tzip train    <dict.bin> <file> [file ...]", col_syn));
-    tzip::println("      {}show dictionary provenance & stats", pad("tzip dictinfo <dict.bin>", col_syn));
+    tzip::println("      {}train <dict.bin> from <file> [file ...]",
+                  pad("tzip train    <dict.bin> <file> [file ...]", col_syn));
+    tzip::println("      {}show dictionary provenance & stats",
+                  pad("tzip dictinfo <dict.bin>", col_syn));
     tzip::println();
     tzip::println("Flags:");
     tzip::println("  -v, --version    print version and exit");
     tzip::println("  -h, --help       print this help and exit");
     tzip::println("  -L, --license    print the license and exit");
     tzip::println("  --dict <file>    compress with a trained dictionary (pack, compress, bench)");
-    tzip::println("  --filter=<name>  pre-encoding filter: delta or x86, improves binary/exe ratio");
-    tzip::println("  --sha256         verify packed entries with SHA-256 in addition to CRC-32 (v1.8)");
+    tzip::println(
+        "  --filter=<name>  pre-encoding filter: delta or x86, improves binary/exe ratio");
+    tzip::println(
+        "  --sha256         verify packed entries with SHA-256 in addition to CRC-32 (v1.8)");
     tzip::println("  -l, --verbose    list entries with CRC32, mode, size and mtime (UTC)");
     tzip::println("  -f, --fast       fast compression (single hash-chain pass)");
     tzip::println("  -F, --fastest    fastest compression (direct hash table, LZ4-style)");
     tzip::println("  -m, --max        maximum compression (cost-driven re-partitioning)");
-    tzip::println("  -r, --raw        raw blocks: fixed-length match codes with no Huffman modeling (v1.7)");
+    tzip::println(
+        "  -r, --raw        raw blocks: fixed-length match codes with no Huffman modeling (v1.7)");
     tzip::println("  -o, --stdout     write output to stdout (same as \"-\" as output path)");
     tzip::println("  -                use \"-\" as a path for stdin or stdout (pipes)");
     tzip::println("  --               treat everything after this as paths");
@@ -10853,8 +10703,8 @@ std::string format_mtime(std::uint64_t mtime_ns) {
     t = std::chrono::system_clock::to_time_t(
         std::chrono::system_clock::time_point(sys.time_since_epoch()));
 #else
-    t = std::chrono::system_clock::to_time_t(
-        std::chrono::system_clock::time_point(std::chrono::duration_cast<std::chrono::system_clock::duration>(sys_epoch)));
+    t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(
+        std::chrono::duration_cast<std::chrono::system_clock::duration>(sys_epoch)));
 #endif
     std::tm tm{};
     gmtime_r(&t, &tm);
@@ -11012,10 +10862,10 @@ int do_pack(int argc, char **argv) {
     }
 
     tzip::compress_settings settings = level_flag == "fastest" ? tzip::k_settings_fastest
-                                     : level_flag == "fast"   ? tzip::k_settings_fast
-                                     : level_flag == "raw"    ? tzip::k_settings_raw
-                                     : level_flag == "max" ? tzip::k_settings_maximum
-                                                           : tzip::k_settings_normal;
+                                       : level_flag == "fast"  ? tzip::k_settings_fast
+                                       : level_flag == "raw"   ? tzip::k_settings_raw
+                                       : level_flag == "max"   ? tzip::k_settings_maximum
+                                                               : tzip::k_settings_normal;
     if (!dict_path.empty()) {
         auto d = tzip::dictionary::load_dictionary(dict_path);
         if (!d) {
@@ -11079,7 +10929,7 @@ int do_pack(int argc, char **argv) {
         return 1;
     }
     tzip::println("created {} ({} entries, {} ms)", archive.string(), writer.entry_count(),
-                 elapsed.count());
+                  elapsed.count());
     return 0;
 }
 
@@ -11188,10 +11038,10 @@ int do_list(int argc, char **argv) {
     }
     if (verbose) {
         tzip::println("{:>12}  {:>8}  {:>10}  {:>19}  {}", "CRC32", "mode", "size", "mtime (UTC)",
-                     "name");
+                      "name");
         for (const auto &e : reader.entries()) {
             tzip::println("{:>12}  {:>8o}  {:>10}  {}  {}", e.crc32, e.mode, e.size,
-                         format_mtime(e.mtime_ns), e.name);
+                          format_mtime(e.mtime_ns), e.name);
         }
     } else {
         tzip::println("{:>12}  {:>8}  {:>10}  {}", "CRC32", "mode", "size", "name");
@@ -11267,7 +11117,7 @@ int do_preview(int argc, char **argv) {
     }
     if (paths.size() != 3) {
         tzip::println(std::cerr,
-                     "error: preview requires an archive path, an entry name and an output path");
+                      "error: preview requires an archive path, an entry name and an output path");
         return 2;
     }
     tzip::archive_reader reader;
@@ -11353,7 +11203,7 @@ int do_repair(int argc, char **argv) {
     }
     if (paths.size() != 3) {
         tzip::println(std::cerr,
-                     "error: repair requires an archive path, an entry name and an output path");
+                      "error: repair requires an archive path, an entry name and an output path");
         return 2;
     }
     // Repair opens with relaxed CRC checking on purpose: the archive body
@@ -11396,8 +11246,8 @@ int do_repair(int argc, char **argv) {
     std::size_t recovered = 0;
     for (const auto &b : report->blocks) {
         tzip::println("{:>5}  {}  {}  {:>8}  {:>7}  {:>9}", b.index, b.ok ? "yes" : "no ",
-                     b.partial ? "yes " : "no ", b.expected_bytes, b.decoded_bytes,
-                     b.recovered_bytes);
+                      b.partial ? "yes " : "no ", b.expected_bytes, b.decoded_bytes,
+                      b.recovered_bytes);
         if (b.ok && b.decoded_bytes == b.expected_bytes) {
             recovered += static_cast<std::size_t>(b.decoded_bytes);
         } else if (rebuild_flag && b.partial) {
@@ -11439,8 +11289,6 @@ int do_info(int argc, char **argv) {
     tzip::println("index offset:{}", h.index_offset);
     return 0;
 }
-
-
 
 // stdin / stdout plumbing for the pipe-friendly '-' and --stdout forms.
 // '-' as a path means the standard stream; everywhere else the path is
@@ -11599,10 +11447,10 @@ int do_raw_compress(int argc, char **argv) {
         }
     }
     tzip::compress_settings settings = level_flag == "fastest" ? tzip::k_settings_fastest
-                                     : level_flag == "fast"   ? tzip::k_settings_fast
-                                     : level_flag == "raw"    ? tzip::k_settings_raw
-                                     : level_flag == "max" ? tzip::k_settings_maximum
-                                                           : tzip::k_settings_normal;
+                                       : level_flag == "fast"  ? tzip::k_settings_fast
+                                       : level_flag == "raw"   ? tzip::k_settings_raw
+                                       : level_flag == "max"   ? tzip::k_settings_maximum
+                                                               : tzip::k_settings_normal;
     if (!dict_path.empty()) {
         auto d = tzip::dictionary::load_dictionary(dict_path);
         if (!d) {
@@ -11627,8 +11475,7 @@ int do_raw_compress(int argc, char **argv) {
     if (filter_x86) {
         settings.filter = tzip::filter_mode::x86;
     }
-    if (settings.filter != tzip::filter_mode::none &&
-        settings.filter != tzip::filter_mode::delta &&
+    if (settings.filter != tzip::filter_mode::none && settings.filter != tzip::filter_mode::delta &&
         settings.filter != tzip::filter_mode::x86) {
         settings.filter = tzip::filter_mode::none;
     }
@@ -11641,7 +11488,8 @@ int do_raw_compress(int argc, char **argv) {
         const char *which = settings.filter == tzip::filter_mode::delta ? "delta" : "x86";
         tzip::println(std::cerr,
                       "warning: --filter={} is rarely useful on text-like "
-                      "content; the filtered output is likely larger", which);
+                      "content; the filtered output is likely larger",
+                      which);
     }
     std::ifstream in_file;
     std::ofstream out_file;
@@ -11666,8 +11514,7 @@ int do_raw_compress(int argc, char **argv) {
     // is the only correct option when the input cannot be seeked.
     if (!stdin_input && !stdout_output) {
         auto r = tzip::compress_file(std::filesystem::path(paths[0]),
-                                     std::filesystem::path(paths[1]),
-                                     std::move(settings));
+                                     std::filesystem::path(paths[1]), std::move(settings));
         if (!r) {
             tzip::println(std::cerr, "error: {}", r.error().message());
             return 1;
@@ -11755,10 +11602,10 @@ int do_raw_bench(int argc, char **argv) {
         return 2;
     }
     tzip::compress_settings settings = level_flag == "fastest" ? tzip::k_settings_fastest
-                                     : level_flag == "fast"   ? tzip::k_settings_fast
-                                     : level_flag == "raw"    ? tzip::k_settings_raw
-                                     : level_flag == "max" ? tzip::k_settings_maximum
-                                                           : tzip::k_settings_normal;
+                                       : level_flag == "fast"  ? tzip::k_settings_fast
+                                       : level_flag == "raw"   ? tzip::k_settings_raw
+                                       : level_flag == "max"   ? tzip::k_settings_maximum
+                                                               : tzip::k_settings_normal;
     if (!dict_path.empty()) {
         auto d = tzip::dictionary::load_dictionary(dict_path);
         if (!d) {
@@ -11842,7 +11689,7 @@ int do_raw_bench(int argc, char **argv) {
     }
     double ratio = static_cast<double>(comp_size) / static_cast<double>(input.size()) * 100.0;
     tzip::println("{} bytes -> {} bytes ({:.1f}%) in {} round(s)", input.size(), comp_size, ratio,
-                 rounds);
+                  rounds);
     tzip::println("compression:   {:.1f} MB/s", c_best);
     tzip::println("decompression: {:.1f} MB/s", d_best);
     return 0;
@@ -11850,7 +11697,9 @@ int do_raw_bench(int argc, char **argv) {
 
 int do_train(int argc, char **argv) {
     if (argc < 4) {
-        tzip::println(std::cerr, "error: train requires an output dictionary path and at least one corpus file");
+        tzip::println(
+            std::cerr,
+            "error: train requires an output dictionary path and at least one corpus file");
         return 2;
     }
     std::vector<std::filesystem::path> files;
@@ -11869,7 +11718,7 @@ int do_train(int argc, char **argv) {
     }
     if (window_size < tzip::k_min_window || window_size > tzip::k_max_window) {
         tzip::println(std::cerr, "error: window must be between {} and {}", tzip::k_min_window,
-                     tzip::k_max_window);
+                      tzip::k_max_window);
         return 2;
     }
 
@@ -11903,7 +11752,7 @@ int do_train(int argc, char **argv) {
     }
 
     tzip::println("training dictionary from {} bytes across {} file(s)...", total_bytes,
-                 files.size());
+                  files.size());
     auto dict = tzip::dictionary::build_from(spans, window_size);
 
     std::ofstream out(std::filesystem::path(argv[2]), std::ios::binary);
@@ -11916,8 +11765,7 @@ int do_train(int argc, char **argv) {
         tzip::println(std::cerr, "error: {}", s.error().message());
         return 1;
     }
-    out.write(reinterpret_cast<const char *>(s->data()),
-              static_cast<std::streamsize>(s->size()));
+    out.write(reinterpret_cast<const char *>(s->data()), static_cast<std::streamsize>(s->size()));
     if (!out) {
         tzip::println(std::cerr, "error: write failed");
         return 1;
@@ -11933,8 +11781,8 @@ int do_train(int argc, char **argv) {
             ++dist_used;
     }
     tzip::println("created {} ({} bytes, {} literal/length symbols, {} distance symbols, "
-                 "window {} KiB)",
-                 argv[2], s->size(), lit_used, dist_used, dict.window_size / 1024);
+                  "window {} KiB)",
+                  argv[2], s->size(), lit_used, dist_used, dict.window_size / 1024);
     return 0;
 }
 
@@ -12108,9 +11956,9 @@ int do_raw_decompress(int argc, char **argv) {
     // overload which delegates to the parallel block decoder, while
     // pipes keep the bounded-memory streaming decoder.
     if (!stdin_input && !stdout_output && dict_ptr == nullptr) {
-        auto r = tzip::decompress_file(std::filesystem::path(paths[0]),
-                                       std::filesystem::path(paths[1]),
-                                       nullptr, 1u << 22, threads_flag);
+        auto r =
+            tzip::decompress_file(std::filesystem::path(paths[0]), std::filesystem::path(paths[1]),
+                                  nullptr, 1u << 22, threads_flag);
         if (!r) {
             tzip::println(std::cerr, "error: {}", r.error().message());
             return 1;
@@ -12154,9 +12002,10 @@ int main(int argc, char **argv) {
     if (command == "-v" || command == "--version") {
         tzip::println("tzip v{}", tzip::k_version_string);
         tzip::println("format:   {} (format code {:#010x}), author: {}", tzip::k_format_name,
-                     tzip::k_version_code, tzip::k_format_author);
+                      tzip::k_version_code, tzip::k_format_author);
         tzip::println("{}", tzip::k_format_description);
-        tzip::println("codec:    tzc (deflate-style LZ77 + canonical Huffman), method id {:#06x}", 1u);
+        tzip::println("codec:    tzc (deflate-style LZ77 + canonical Huffman), method id {:#06x}",
+                      1u);
         return 0;
     }
     if (command == "pack")
@@ -12189,7 +12038,7 @@ int main(int argc, char **argv) {
 
 #undef main
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     return tzip_main_impl(argc, argv);
 }
 #endif // TZIP_NO_ARCHIVE

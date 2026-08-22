@@ -295,7 +295,6 @@ class block_encoder {
     }
 
   public:
-
     [[nodiscard]] std::uint64_t uncompressed_bytes() const noexcept {
         std::uint64_t total = 0;
         for (const auto &s : symbols_) {
@@ -569,12 +568,10 @@ class block_decoder {
     // decoder treats a 1.0 compressed block (outer type 1 or 2) as
     // exactly that: the bitstream begins at offset + 16 and is decoded
     // until the end-of-block symbol.
-    [[nodiscard]] result<std::size_t> decode(tzip::span<const std::byte> data, std::size_t offset,
-                                             std::vector<std::byte> &out, bool skip_crc = false,
-                                             bool check_uncomp_size = true,
-                                             std::size_t header_pad = 0u,
-                                             filter_mode out_filter = filter_mode::none,
-                                             std::uint64_t out_offset = 0u) {
+    [[nodiscard]] result<std::size_t>
+    decode(tzip::span<const std::byte> data, std::size_t offset, std::vector<std::byte> &out,
+           bool skip_crc = false, bool check_uncomp_size = true, std::size_t header_pad = 0u,
+           filter_mode out_filter = filter_mode::none, std::uint64_t out_offset = 0u) {
         const std::size_t header_size = header_pad ? 16u : 13u;
         const std::size_t field_shift = header_pad ? 1u : 0u;
         if (data.size() < offset + header_size) {
@@ -616,8 +613,8 @@ class block_decoder {
                     auto payload = raw.subspan(1u);
                     auto restored = apply_filter(payload, out_filter, true, out_offset);
                     if (!skip_crc) {
-                        std::uint32_t got_crc = crc32::compute_best(tzip::span<const std::byte>(
-                            restored.data(), restored.size()));
+                        std::uint32_t got_crc = crc32::compute_best(
+                            tzip::span<const std::byte>(restored.data(), restored.size()));
                         if (got_crc != expected_crc) {
                             return tzip::unexpected{error{error_code::checksum_mismatch}};
                         }
@@ -737,8 +734,8 @@ class block_decoder {
                 return tzip::unexpected{error{error_code::corrupt_data}};
             }
             if (!skip_crc) {
-                std::uint32_t got_crc =
-                    crc32::compute_best(tzip::span<const std::byte>(out.data() + base_size, uncomp_size));
+                std::uint32_t got_crc = crc32::compute_best(
+                    tzip::span<const std::byte>(out.data() + base_size, uncomp_size));
                 if (got_crc != expected_crc) {
                     return tzip::unexpected{error{error_code::checksum_mismatch}};
                 }
@@ -844,19 +841,18 @@ class block_decoder {
         // the same span, then the CRC check — which covers the originals —
         // validates the restored window.
         if (decoded_marker != k_filter_marker_none) {
-            filter_mode marker_mode = decoded_marker == k_filter_marker_delta
-                                          ? filter_mode::delta
-                                          : filter_mode::x86;
-            auto restored = apply_filter(
-                tzip::span<const std::byte>(out.data() + static_cast<std::ptrdiff_t>(base_size),
-                                            uncomp_size),
-                marker_mode, true, out_offset);
+            filter_mode marker_mode =
+                decoded_marker == k_filter_marker_delta ? filter_mode::delta : filter_mode::x86;
+            auto restored =
+                apply_filter(tzip::span<const std::byte>(
+                                 out.data() + static_cast<std::ptrdiff_t>(base_size), uncomp_size),
+                             marker_mode, true, out_offset);
             std::copy(restored.begin(), restored.end(),
                       out.data() + static_cast<std::ptrdiff_t>(base_size));
         }
         if (!skip_crc) {
-            std::uint32_t got_crc =
-                crc32::compute_best(tzip::span<const std::byte>(out.data() + base_size, uncomp_size));
+            std::uint32_t got_crc = crc32::compute_best(
+                tzip::span<const std::byte>(out.data() + base_size, uncomp_size));
             if (got_crc != expected_crc) {
                 return tzip::unexpected{error{error_code::checksum_mismatch}};
             }
@@ -881,12 +877,12 @@ class block_decoder {
     // means nothing could be recovered (e.g. the header or the trees
     // themselves are unreadable). `header_pad` selects the 1.0 block
     // layout exactly like `decode()`.
-    [[nodiscard]] std::size_t
-    decode_recover(tzip::span<const std::byte> data, std::size_t offset,
-                   std::vector<std::byte> &out, std::size_t header_pad = 0u,
-                   std::size_t max_output = 0u,
-                   filter_mode out_filter = filter_mode::none,
-                   std::uint64_t out_offset = 0u) {
+    [[nodiscard]] std::size_t decode_recover(tzip::span<const std::byte> data, std::size_t offset,
+                                             std::vector<std::byte> &out,
+                                             std::size_t header_pad = 0u,
+                                             std::size_t max_output = 0u,
+                                             filter_mode out_filter = filter_mode::none,
+                                             std::uint64_t out_offset = 0u) {
         const std::size_t header_size = header_pad ? 16u : 13u;
         const std::size_t field_shift = header_pad ? 1u : 0u;
         if (data.size() < offset + header_size) {
@@ -916,16 +912,15 @@ class block_decoder {
                     auto restored = apply_filter(raw, out_filter, true, out_offset);
                     if (max_output > 0u) {
                         restored.resize(std::min<std::size_t>(
-                            restored.size(),
-                            static_cast<std::size_t>(max_output)));
+                            restored.size(), static_cast<std::size_t>(max_output)));
                     }
                     out.insert(out.end(), restored.begin(), restored.end());
                     return header_size + comp_size;
                 }
             }
             if (max_output > 0u) {
-                raw = raw.subspan(0u, std::min<std::size_t>(
-                                          raw.size(), static_cast<std::size_t>(max_output)));
+                raw = raw.subspan(
+                    0u, std::min<std::size_t>(raw.size(), static_cast<std::size_t>(max_output)));
             }
             out.insert(out.end(), raw.begin(), raw.end());
             return header_size + comp_size;
@@ -997,8 +992,7 @@ class block_decoder {
             } else {
                 break;
             }
-            if (max_output > 0u &&
-                out.size() >= base_size + static_cast<std::size_t>(max_output)) {
+            if (max_output > 0u && out.size() >= base_size + static_cast<std::size_t>(max_output)) {
                 // Recovery must stay inside the block's own uncompressed
                 // window: producing more bytes than the block declared
                 // means the damaged bitstream kept decoding past the block
@@ -1016,9 +1010,8 @@ class block_decoder {
         // inverting it maps the salvaged bits back to the entry's original
         // byte space, exactly as a healthy decoder would.
         if (recovered_marker != k_filter_marker_none) {
-            filter_mode marker_mode = recovered_marker == k_filter_marker_delta
-                                          ? filter_mode::delta
-                                          : filter_mode::x86;
+            filter_mode marker_mode =
+                recovered_marker == k_filter_marker_delta ? filter_mode::delta : filter_mode::x86;
             auto restored = apply_filter(
                 tzip::span<const std::byte>(out.data() + static_cast<std::ptrdiff_t>(base_size),
                                             out.size() - base_size),
@@ -1041,8 +1034,7 @@ class block_decoder {
     [[nodiscard]] result<std::size_t>
     decode_into(tzip::span<const std::byte> data, std::size_t offset, bool header_pad,
                 std::vector<std::byte> &shared, std::size_t shared_offset,
-                std::vector<std::byte> &scratch,
-                filter_mode out_filter = filter_mode::none,
+                std::vector<std::byte> &scratch, filter_mode out_filter = filter_mode::none,
                 std::uint64_t out_offset = 0u) {
         const std::size_t header_size = header_pad ? 16u : 13u;
         const std::size_t field_shift = header_pad ? 1u : 0u;
@@ -1066,17 +1058,17 @@ class block_decoder {
                 return tzip::unexpected{error{error_code::unexpected_end_of_data}};
             }
             if (type == static_cast<std::uint8_t>(block_type::stored)) {
-                auto raw = tzip::span<const std::byte>(data.data() + offset + header_size, comp_size);
+                auto raw =
+                    tzip::span<const std::byte>(data.data() + offset + header_size, comp_size);
                 if (out_filter != filter_mode::none && comp_size > 0u) {
                     std::uint8_t marker = std::to_integer<std::uint8_t>(raw.front());
                     if ((marker == k_filter_marker_delta && out_filter == filter_mode::delta) ||
                         (marker == k_filter_marker_x86 && out_filter == filter_mode::x86)) {
                         auto restored = apply_filter(raw.subspan(1u), out_filter, true, out_offset);
-                        std::uint32_t got_crc = crc32::compute_best(
-                            tzip::span<const std::byte>(restored.data(),
-                                                        std::min<std::size_t>(
-                                                            restored.size(),
-                                                            static_cast<std::size_t>(uncomp_size))));
+                        std::uint32_t got_crc = crc32::compute_best(tzip::span<const std::byte>(
+                            restored.data(),
+                            std::min<std::size_t>(restored.size(),
+                                                  static_cast<std::size_t>(uncomp_size))));
                         if (got_crc != expected_crc) {
                             return tzip::unexpected{error{error_code::checksum_mismatch}};
                         }
@@ -1093,7 +1085,8 @@ class block_decoder {
                 if (comp_size != uncomp_size) {
                     return tzip::unexpected{error{error_code::corrupt_data}};
                 }
-                std::copy(raw.begin(), raw.end(), shared.data() + static_cast<std::ptrdiff_t>(shared_offset));
+                std::copy(raw.begin(), raw.end(),
+                          shared.data() + static_cast<std::ptrdiff_t>(shared_offset));
                 return header_size + comp_size;
             }
             if (type == static_cast<std::uint8_t>(block_type::raw_lz77)) {
@@ -1204,8 +1197,8 @@ class block_decoder {
                 if (*d == 0u || *d > write_pos - shared_offset) {
                     return tzip::unexpected{error{error_code::corrupt_data}};
                 }
-                if (static_cast<std::size_t>(*m) > static_cast<std::size_t>(uncomp_size) -
-                    (write_pos - shared_offset)) {
+                if (static_cast<std::size_t>(*m) >
+                    static_cast<std::size_t>(uncomp_size) - (write_pos - shared_offset)) {
                     return tzip::unexpected{error{error_code::corrupt_data}};
                 }
                 std::size_t src = write_pos - static_cast<std::size_t>(*d);
@@ -1221,12 +1214,11 @@ class block_decoder {
             return tzip::unexpected{error{error_code::corrupt_data}};
         }
         if (decoded_marker != k_filter_marker_none) {
-            filter_mode marker_mode = decoded_marker == k_filter_marker_delta
-                                          ? filter_mode::delta
-                                          : filter_mode::x86;
+            filter_mode marker_mode =
+                decoded_marker == k_filter_marker_delta ? filter_mode::delta : filter_mode::x86;
             auto restored = apply_filter(
-                tzip::span<const std::byte>(shared.data() + static_cast<std::ptrdiff_t>(shared_offset),
-                                            uncomp_size),
+                tzip::span<const std::byte>(
+                    shared.data() + static_cast<std::ptrdiff_t>(shared_offset), uncomp_size),
                 marker_mode, true, out_offset);
             std::copy(restored.begin(), restored.end(),
                       shared.data() + static_cast<std::ptrdiff_t>(shared_offset));
@@ -1242,7 +1234,6 @@ class block_decoder {
     }
 
   private:
-
   private:
     result<std::uint32_t> read_symbol(bits::bit_reader &reader, const huffman_table &tbl) noexcept {
         if (!tbl.cache_valid) {
@@ -1408,8 +1399,7 @@ class block_decoder {
 
 [[nodiscard]] inline result<std::vector<std::byte>>
 compress_block(tzip::span<const std::byte> input, const compress_settings &settings,
-               bool is_last = true,
-               std::uint64_t offset_in_file = 0u) {
+               bool is_last = true, std::uint64_t offset_in_file = 0u) {
     // v1.8 pre-encoding filter (improvement #6): the input is transformed
     // (delta or x86) before parsing, so LZ77 matches the filtered stream
     // better. The block's CRC always covers the ORIGINAL bytes, because
@@ -1431,7 +1421,7 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
         work = apply_filter(input, mode, false, offset_in_file);
         input = tzip::span<const std::byte>(work.data(), work.size());
     }
-    const std::uint8_t marker = mode == filter_mode::delta   ? k_filter_marker_delta
+    const std::uint8_t marker = mode == filter_mode::delta ? k_filter_marker_delta
                                 : mode == filter_mode::x86 ? k_filter_marker_x86
                                                            : k_filter_marker_none;
 
@@ -1450,8 +1440,9 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
         // inflating it would leave a one-byte hole and desync the block
         // offsets that follow).
         const std::uint32_t comp_bytes =
-            marker != k_filter_marker_none ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
-                                           : static_cast<std::uint32_t>(input.size());
+            marker != k_filter_marker_none
+                ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
+                : static_cast<std::uint32_t>(input.size());
         std::vector<std::byte> out;
         out.reserve(13u + comp_bytes);
         out.push_back(static_cast<std::byte>(block_type::stored));
@@ -1471,9 +1462,10 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
     // codes directly. A trained dictionary is incompatible with the raw
     // path (the prefix materialization relies on the Huffman window), so a
     // dictionary silently downgrades the block to the Huffman path.
-    const bool raw_eligible = settings.raw_mode && (mode == filter_mode::none) &&
-                              (settings.dictionary.corpus_tail.empty() ||
-                               settings.dictionary.lit_freq == decltype(settings.dictionary.lit_freq){});
+    const bool raw_eligible =
+        settings.raw_mode && (mode == filter_mode::none) &&
+        (settings.dictionary.corpus_tail.empty() ||
+         settings.dictionary.lit_freq == decltype(settings.dictionary.lit_freq){});
 
     lz77::parser parser(input, settings);
     if (!settings.dictionary.corpus_tail.empty() &&
@@ -1498,8 +1490,8 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
             uncomp = static_cast<std::uint64_t>(input.size());
             auto raw_size = static_cast<std::uint64_t>(13u + input.size());
             std::vector<std::byte> out;
-            out.reserve(std::min<std::size_t>(13u + raw_stream.size(),
-                                              static_cast<std::size_t>(raw_size)));
+            out.reserve(
+                std::min<std::size_t>(13u + raw_stream.size(), static_cast<std::size_t>(raw_size)));
             if (13u + raw_stream.size() < raw_size && !raw_stream.empty()) {
                 out.push_back(static_cast<std::byte>(block_type::raw_lz77));
                 le::store_u32(out, static_cast<std::uint32_t>(raw_stream.size()));
@@ -1557,8 +1549,9 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
         // inflating it would leave a one-byte hole and desync the block
         // offsets that follow).
         const std::uint32_t comp_bytes =
-            marker != k_filter_marker_none ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
-                                           : static_cast<std::uint32_t>(input.size());
+            marker != k_filter_marker_none
+                ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
+                : static_cast<std::uint32_t>(input.size());
         std::vector<std::byte> out;
         out.reserve(13u + comp_bytes);
         out.push_back(static_cast<std::byte>(block_type::stored));
@@ -1635,8 +1628,9 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
         // byte count on purpose: the marker byte is accounted for by the
         // stored encoder itself).
         const std::uint32_t comp_bytes =
-            marker != k_filter_marker_none ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
-                                           : static_cast<std::uint32_t>(input.size());
+            marker != k_filter_marker_none
+                ? static_cast<std::uint32_t>(k_filter_marker_size + input.size())
+                : static_cast<std::uint32_t>(input.size());
         std::vector<std::byte> out;
         out.reserve(13u + comp_bytes);
         out.push_back(static_cast<std::byte>(block_type::stored));
@@ -1667,8 +1661,7 @@ compress_block(tzip::span<const std::byte> input, const compress_settings &setti
 // sparse file without storing a single zero byte. uncomp_size must be in
 // [1, k_max_block_uncompressed] and is the number of zero bytes the block
 // decodes to; the block CRC covers exactly that zero run.
-[[nodiscard]] inline std::vector<std::byte>
-compress_block_sparse(std::size_t uncomp_size) {
+[[nodiscard]] inline std::vector<std::byte> compress_block_sparse(std::size_t uncomp_size) {
     std::vector<std::byte> out;
     out.reserve(13u);
     out.push_back(static_cast<std::byte>(block_type::sparse));
@@ -1686,8 +1679,7 @@ compress_block_sparse(std::size_t uncomp_size) {
 // The emitted bitstream is byte-for-byte identical to compress_block().
 [[nodiscard]] inline result<std::size_t>
 compress_block_into(tzip::span<const std::byte> input, const compress_settings &settings,
-                    bool is_last, std::vector<std::byte> &sink,
-                    std::uint64_t offset_in_file = 0u) {
+                    bool is_last, std::vector<std::byte> &sink, std::uint64_t offset_in_file = 0u) {
     auto r = compress_block(input, settings, is_last, offset_in_file);
     if (!r) {
         return tzip::unexpected{r.error()};
@@ -1708,8 +1700,7 @@ compress_block_into(tzip::span<const std::byte> input, const compress_settings &
 // encoder's dictionary-backed window; the returned payload never includes
 // the tail itself.
 [[nodiscard]] inline result<std::vector<std::byte>>
-decompress_block(tzip::span<const std::byte> data,
-                 tzip::span<const std::byte> tail = {}) {
+decompress_block(tzip::span<const std::byte> data, tzip::span<const std::byte> tail = {}) {
     if (data.size() < 3u) {
         return tzip::unexpected{error{error_code::unexpected_end_of_data}};
     }

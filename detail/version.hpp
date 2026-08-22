@@ -48,7 +48,8 @@ inline constexpr std::string_view k_version_string = "1.11.2";
 inline constexpr std::uint32_t k_version_major = 1;
 inline constexpr std::uint32_t k_version_minor = 11;
 inline constexpr std::uint32_t k_version_patch = 2;
-inline constexpr std::uint32_t k_version_code = (k_version_major << 16u) | (k_version_minor << 8u) | k_version_patch;
+inline constexpr std::uint32_t k_version_code =
+    (k_version_major << 16u) | (k_version_minor << 8u) | k_version_patch;
 
 inline constexpr std::string_view k_format_name = "TZIP";
 inline constexpr std::string_view k_format_extension = ".tzip";
@@ -69,7 +70,9 @@ inline constexpr std::string_view k_format_description =
     "entries that preserve sparse files and symbolic links "
     "(v1.8) and a PCLMULQDQ (x86-64) / ARM CRC32B SIMD CRC-32 "
     "path with bit-cost match tie-breaking in the LZ77 parser "
-"(v1.10), real C++17 compatibility via polyfills, a standalone CLI in the single-header distribution, and the optimized LZ77 encoder (v1.11), with critical audit fixes for security, portability, and Python bindings (v1.11.2)";
+    "(v1.10), real C++17 compatibility via polyfills, a standalone CLI in the single-header "
+    "distribution, and the optimized LZ77 encoder (v1.11), with critical audit fixes for security, "
+    "portability, and Python bindings (v1.11.2)";
 
 // Limits
 inline constexpr std::size_t k_max_block_uncompressed = 1u << 24; // 16 MiB per block

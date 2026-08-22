@@ -66,7 +66,7 @@ static int g_dict_fail = 0;
 #define CHECK(expr)                                                                                \
     do {                                                                                           \
         if (!(expr)) {                                                                             \
-            tzip::println(stderr, "  FAIL {}:{} {}", __FILE__, __LINE__, #expr);                    \
+            tzip::println(stderr, "  FAIL {}:{} {}", __FILE__, __LINE__, #expr);                   \
             ++g_dict_fail;                                                                         \
             return;                                                                                \
         }                                                                                          \
@@ -74,10 +74,10 @@ static int g_dict_fail = 0;
 
 #define RUN(fn)                                                                                    \
     do {                                                                                           \
-        tzip::println("  running {} ...", #fn);                                                     \
+        tzip::println("  running {} ...", #fn);                                                    \
         fn();                                                                                      \
         ++g_dict_pass;                                                                             \
-        tzip::println("    ok");                                                                    \
+        tzip::println("    ok");                                                                   \
     } while (false)
 
 std::vector<std::byte> dict_read_all_bytes(const fs::path &p) {
@@ -104,12 +104,13 @@ std::vector<std::byte> dict_make_corpus(std::size_t n) {
     out.reserve(n);
     std::mt19937 gen(0xC0DECu);
     std::uniform_int_distribution<int> sym(0, 7);
-    static const char *words[] = {"apple", "banana", "cherry", "date",
-                                  "elderberry", "fig", "grape", "honeydew"};
+    static const char *words[] = {"apple",      "banana", "cherry", "date",
+                                  "elderberry", "fig",    "grape",  "honeydew"};
     while (out.size() < n) {
         const char *w = words[sym(gen)];
         for (const char *c = w; *c; ++c) {
-            if (out.size() >= n) break;
+            if (out.size() >= n)
+                break;
             out.push_back(static_cast<std::byte>(*c));
         }
         out.push_back(static_cast<std::byte>(sym(gen) % 3 == 0 ? '\n' : ' '));
@@ -127,7 +128,8 @@ std::vector<std::byte> dict_make_payload(std::size_t n) {
     while (out.size() < n) {
         static const char *w = "elderberry";
         for (const char *c = w; *c; ++c) {
-            if (out.size() >= n) break;
+            if (out.size() >= n)
+                break;
             out.push_back(static_cast<std::byte>(*c));
         }
         // Long unique separator the parser cannot match against itself.
@@ -160,9 +162,8 @@ void test_dict_empty_default() {
 // ---------------------------------------------------------------------------
 void test_dict_save_load_roundtrip() {
     auto corpus = dict_make_corpus(200u * 1024u);
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
     CHECK(!d.corpus_tail.empty());
     CHECK(!dictionary::empty(d));
 
@@ -185,22 +186,22 @@ void test_dict_save_load_roundtrip() {
 // ---------------------------------------------------------------------------
 void test_dict_corrupt_header_rejected() {
     auto corpus = dict_make_corpus(64u * 1024u);
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
     auto bytes = dictionary::save(d);
     CHECK(bytes.has_value());
 
     auto flipped = *bytes;
     flipped[40u] = static_cast<std::byte>(~std::to_integer<std::uint8_t>(flipped[40u]));
-    CHECK(!dictionary::load(tzip::span<const std::byte>(flipped.data(), flipped.size())).has_value());
+    CHECK(
+        !dictionary::load(tzip::span<const std::byte>(flipped.data(), flipped.size())).has_value());
 
     // Corruption in the tail must also be caught by the header CRC.
     if (d.corpus_tail.size() >= 10u) {
         auto flipped2 = *bytes;
         std::size_t tail_off = flipped2.size() - d.corpus_tail.size() + 9u;
-        flipped2[tail_off] = static_cast<std::byte>(
-            ~std::to_integer<std::uint8_t>(flipped2[tail_off]));
+        flipped2[tail_off] =
+            static_cast<std::byte>(~std::to_integer<std::uint8_t>(flipped2[tail_off]));
         CHECK(!dictionary::load(tzip::span<const std::byte>(flipped2.data(), flipped2.size()))
                    .has_value());
     }
@@ -211,9 +212,8 @@ void test_dict_corrupt_header_rejected() {
 // ---------------------------------------------------------------------------
 void test_dict_malformed_inputs_rejected() {
     auto corpus = dict_make_corpus(64u * 1024u);
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
     auto bytes = dictionary::save(d);
     CHECK(bytes.has_value());
 
@@ -237,9 +237,8 @@ void test_dict_malformed_inputs_rejected() {
 // ---------------------------------------------------------------------------
 void test_dict_apply_prior() {
     auto corpus = dict_make_corpus(128u * 1024u);
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
 
     std::array<std::uint64_t, k_lit_alphabet> lit{};
     std::array<std::uint64_t, k_dist_alphabet> dist{};
@@ -250,7 +249,8 @@ void test_dict_apply_prior() {
     // The prior must have added weight to every symbol present in the
     // corpus training parse.
     std::uint64_t prior_total = 0;
-    for (auto f : d.lit_freq) prior_total += f;
+    for (auto f : d.lit_freq)
+        prior_total += f;
     CHECK(prior_total > 0);
     CHECK(lit[65u] > 10u || lit[97u] > 0u); // prior present somewhere
     // Symbols the block emitted must keep their counts.
@@ -265,16 +265,15 @@ void test_dict_apply_prior() {
 void test_dict_compression_gain_single_block() {
     auto corpus = dict_make_corpus(256u * 1024u);
     auto payload = dict_make_payload(200u * 1024u); // < 256 KiB: single block
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
 
     tzip::compress_settings plain = k_settings_normal;
     tzip::compress_settings with_dict = k_settings_normal;
     with_dict.dictionary = d;
 
-    auto plain_bytes = compress_block(tzip::span<const std::byte>(payload.data(), payload.size()),
-                                      plain, false);
+    auto plain_bytes =
+        compress_block(tzip::span<const std::byte>(payload.data(), payload.size()), plain, false);
     auto dict_bytes = compress_block(tzip::span<const std::byte>(payload.data(), payload.size()),
                                      with_dict, false);
     CHECK(plain_bytes.has_value());
@@ -289,26 +288,24 @@ void test_dict_compression_gain_single_block() {
     // The plain block decodes byte-exact without any dictionary (its
     // tables travel in the bitstream).
     std::vector<std::byte> out_plain, out_dict_prefix;
-    auto c1 = block_decoder{}.decode(tzip::span<const std::byte>(plain_bytes->data(),
-                                                                plain_bytes->size()),
-                                     0u, out_plain);
+    auto c1 = block_decoder{}.decode(
+        tzip::span<const std::byte>(plain_bytes->data(), plain_bytes->size()), 0u, out_plain);
     CHECK(c1.has_value());
     CHECK(out_plain == payload);
 
     // A dictionary-backed block MUST NOT decode without the dictionary:
     // its matches reach back into the training tail that a plain decoder
     // does not hold.
-    auto c2 = block_decoder{}.decode(tzip::span<const std::byte>(dict_bytes->data(),
-                                                                dict_bytes->size()),
-                                     0u, out_dict_prefix);
+    auto c2 = block_decoder{}.decode(
+        tzip::span<const std::byte>(dict_bytes->data(), dict_bytes->size()), 0u, out_dict_prefix);
     CHECK(!c2.has_value());
 
     // The dictionary decoder also reproduces the payload after stripping
     // the materialized tail.
     block_decoder dec;
     dec.load_prefix(tzip::span<const std::byte>(d.corpus_tail.data(), d.corpus_tail.size()));
-    auto c3 = dec.decode(tzip::span<const std::byte>(dict_bytes->data(), dict_bytes->size()),
-                         0u, out_dict_prefix);
+    auto c3 = dec.decode(tzip::span<const std::byte>(dict_bytes->data(), dict_bytes->size()), 0u,
+                         out_dict_prefix);
     CHECK(c3.has_value());
     CHECK(out_dict_prefix.size() == payload.size() + d.corpus_tail.size());
     std::vector<std::byte> stripped(out_dict_prefix.begin() +
@@ -326,9 +323,8 @@ void test_dict_multi_block_roundtrip() {
     auto corpus = dict_make_corpus(256u * 1024u);
     auto payload = dict_make_payload(700u * 1024u); // spans 3 blocks
     CHECK(payload.size() > 2u * static_cast<std::size_t>(k_default_block_size));
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
 
     tzip::compress_settings settings = k_settings_normal;
     settings.dictionary = d;
@@ -360,9 +356,8 @@ void test_dict_multi_block_roundtrip() {
         // so the caller accumulates the stream output across chunks.
         std::size_t step = 1024u;
         for (std::size_t off = 0; off < compressed.size(); off += step) {
-            auto chunk = tzip::span<const std::byte>(
-                compressed.data() + off,
-                std::min(step, compressed.size() - off));
+            auto chunk = tzip::span<const std::byte>(compressed.data() + off,
+                                                     std::min(step, compressed.size() - off));
             auto res = sd.write(chunk);
             CHECK(res.has_value());
             out.insert(out.end(), res->begin(), res->end());
@@ -373,12 +368,11 @@ void test_dict_multi_block_roundtrip() {
     }
 
     // The single-shot API path must agree with the chunked stream.
-    auto one_shot = decompress(tzip::span<const std::byte>(compressed.data(),
-                                                          compressed.size()), &d);
+    auto one_shot =
+        decompress(tzip::span<const std::byte>(compressed.data(), compressed.size()), &d);
     CHECK(one_shot.has_value());
     CHECK(one_shot->size() == payload.size());
-    CHECK(std::equal(one_shot->data(), one_shot->data() + one_shot->size(),
-                     payload.data()));
+    CHECK(std::equal(one_shot->data(), one_shot->data() + one_shot->size(), payload.data()));
 }
 
 // ---------------------------------------------------------------------------
@@ -395,9 +389,8 @@ void test_dict_archive_roundtrip() {
     dict_write_all_bytes(workdir / "payload.bin",
                          tzip::span<const std::byte>(payload.data(), payload.size()));
 
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
     auto bytes = dictionary::save(d);
     CHECK(bytes.has_value());
     dict_write_all_bytes(dict_path, tzip::span<const std::byte>(bytes->data(), bytes->size()));
@@ -441,9 +434,8 @@ void test_dict_archive_roundtrip() {
 void test_dict_decompress_without_dictionary_rejected() {
     auto payload = dict_make_payload(100u * 1024u);
     auto corpus = dict_make_corpus(128u * 1024u);
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
 
     tzip::compress_settings settings = k_settings_normal;
     settings.dictionary = d;
@@ -462,11 +454,10 @@ void test_dict_decompress_without_dictionary_rejected() {
 // ---------------------------------------------------------------------------
 void test_dict_corpus_crc_provenance() {
     auto corpus = dict_make_corpus(96u * 1024u);
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
-    std::uint32_t direct = crc32::compute(
-        tzip::span<const std::byte>(corpus.data(), corpus.size()));
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    std::uint32_t direct =
+        crc32::compute(tzip::span<const std::byte>(corpus.data(), corpus.size()));
     CHECK(d.corpus_crc == direct);
     CHECK(d.corpus_crc != 0u);
 }
@@ -477,9 +468,8 @@ void test_dict_corpus_crc_provenance() {
 // ---------------------------------------------------------------------------
 void test_dict_tail_is_corpus_suffix() {
     auto corpus = dict_make_corpus(300u * 1024u);
-    auto d = dictionary::build_from(
-        std::vector<tzip::span<const std::byte>>{
-            tzip::span<const std::byte>(corpus.data(), corpus.size())});
+    auto d = dictionary::build_from(std::vector<tzip::span<const std::byte>>{
+        tzip::span<const std::byte>(corpus.data(), corpus.size())});
     std::size_t want = std::min(static_cast<std::size_t>(d.window_size), corpus.size());
     CHECK(d.corpus_tail.size() == want);
     CHECK(std::equal(d.corpus_tail.begin(), d.corpus_tail.end(),

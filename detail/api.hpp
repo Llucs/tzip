@@ -73,8 +73,7 @@ inline std::shared_ptr<detail::buffer_pool> make_compress_pool(const compress_se
     if (w <= 1) {
         return nullptr;
     }
-    return std::make_shared<detail::buffer_pool>(static_cast<std::size_t>(w),
-                                                 settings.block_size);
+    return std::make_shared<detail::buffer_pool>(static_cast<std::size_t>(w), settings.block_size);
 }
 
 inline void write_stream_magic(std::vector<std::byte> &dst,
@@ -118,7 +117,7 @@ parallel_compress(tzip::span<const std::byte> input, compress_settings settings)
         const tzip::span<const std::byte> win = input.subspan(off, len);
         if (pool.enabled()) {
             futs.push_back(pool.submit([win, settings, is_last, block, off,
-                                       ws = workspace]() -> result<std::vector<std::byte>> {
+                                        ws = workspace]() -> result<std::vector<std::byte>> {
                 // Each worker grabs a reusable workspace from the pool,
                 // compresses into it, and hands the same buffer back to the
                 // collector via its future: the pool never holds two
@@ -147,7 +146,8 @@ parallel_compress(tzip::span<const std::byte> input, compress_settings settings)
             for (std::size_t j = 1; j < n_blocks; ++j) {
                 const std::size_t o2 = j * block;
                 const std::size_t l2 = std::min(block, input.size() - o2);
-                auto r = compress_block(input.subspan(o2, l2), settings, o2 + l2 == input.size(), o2);
+                auto r =
+                    compress_block(input.subspan(o2, l2), settings, o2 + l2 == input.size(), o2);
                 if (!r)
                     return tzip::unexpected{r.error()};
                 output.insert(output.end(), r->begin(), r->end());
@@ -176,9 +176,7 @@ parallel_compress(tzip::span<const std::byte> input, compress_settings settings)
         results.push_back(block_result{i * block, std::move(r)});
     }
     std::sort(results.begin(), results.end(),
-              [](const block_result &a, const block_result &b) {
-                  return a.offset < b.offset;
-              });
+              [](const block_result &a, const block_result &b) { return a.offset < b.offset; });
     for (auto &br : results) {
         if (!br.data) {
             return tzip::unexpected{br.data.error()};
@@ -194,8 +192,7 @@ parallel_compress(tzip::span<const std::byte> input, compress_settings settings)
 // can be sliced and decoded concurrently; the decoder is reassembled in the
 // original block order, preserving the wire format byte-for-byte.
 [[nodiscard]] inline result<std::vector<std::byte>>
-parallel_decompress(tzip::span<const std::byte> input,
-                    const dictionary::dictionary_data *dict,
+parallel_decompress(tzip::span<const std::byte> input, const dictionary::dictionary_data *dict,
                     std::uint32_t reader_parallelism = 0) {
     if (input.size() < 4u)
         return tzip::unexpected{error{error_code::unexpected_end_of_data}};
@@ -270,9 +267,9 @@ parallel_decompress(tzip::span<const std::byte> input,
     // thread pool costs dispatch and allocation for a plain memcpy, so
     // they are resolved inline and out-of-band: the copy is verified
     // against the stored CRC and the prefix-skip rules apply afterwards.
-    auto decode_stored = [prefix_size, filter, &block_offsets](
-                             const block_view &v,
-                             std::size_t idx) -> result<std::vector<std::byte>> {
+    auto decode_stored = [prefix_size, filter,
+                          &block_offsets](const block_view &v,
+                                          std::size_t idx) -> result<std::vector<std::byte>> {
         constexpr std::size_t k_header = 13u;
         const std::uint32_t comp = le::load_u32(v.data, 1u);
         const std::uint32_t uncomp = le::load_u32(v.data, 5u);
@@ -293,8 +290,8 @@ parallel_decompress(tzip::span<const std::byte> input,
             }
             auto restored = apply_filter(raw.subspan(1u), filter, true,
                                          static_cast<std::uint64_t>(block_offsets[idx]));
-            if (crc32::compute_best(tzip::span<const std::byte>(restored.data(), restored.size())) !=
-                expected_crc) {
+            if (crc32::compute_best(tzip::span<const std::byte>(restored.data(),
+                                                                restored.size())) != expected_crc) {
                 return tzip::unexpected{error{error_code::checksum_mismatch, idx}};
             }
             if (prefix_size != 0 && restored.size() < prefix_size)
@@ -313,19 +310,16 @@ parallel_decompress(tzip::span<const std::byte> input,
                                    raw.end());
         return out;
     };
-    thread_pool pool(effective_parallelism(reader_parallelism == 0
-                                               ? k_default_reader_parallelism
-                                               : reader_parallelism));
+    thread_pool pool(effective_parallelism(reader_parallelism == 0 ? k_default_reader_parallelism
+                                                                   : reader_parallelism));
     auto decode_one = [tail, prefix_size, filter, &block_offsets](
-                          const block_view &v,
-                          std::size_t idx) -> result<std::vector<std::byte>> {
+                          const block_view &v, std::size_t idx) -> result<std::vector<std::byte>> {
         block_decoder dec;
         if (prefix_size != 0) {
             dec.load_prefix(tail);
         }
         std::vector<std::byte> out;
-        auto r = dec.decode(v.data, 0u, out, false, true, 0u, filter,
-                            block_offsets[idx]);
+        auto r = dec.decode(v.data, 0u, out, false, true, 0u, filter, block_offsets[idx]);
         if (!r) {
             error e = r.error();
             if (!e.has_block_index())
@@ -367,10 +361,10 @@ parallel_decompress(tzip::span<const std::byte> input,
     // the prefix materialization complicates the shared-slot layout.
     const std::size_t reader_workers =
         static_cast<std::size_t>(effective_parallelism(k_default_reader_parallelism));
-    auto scratch_pool = pool.enabled() && !has_prefix
-                            ? std::make_shared<detail::buffer_pool>(reader_workers,
-                                                                    k_default_block_size * 2u)
-                            : nullptr;
+    auto scratch_pool =
+        pool.enabled() && !has_prefix
+            ? std::make_shared<detail::buffer_pool>(reader_workers, k_default_block_size * 2u)
+            : nullptr;
     if (pool.enabled()) {
         for (std::size_t i = 0; i < blocks.size(); ++i) {
             const auto v = blocks[i];
@@ -393,17 +387,14 @@ parallel_decompress(tzip::span<const std::byte> input,
                         if (raw.empty())
                             return error{error_code::corrupt_data, i};
                         const auto marker = std::to_integer<std::uint8_t>(raw.front());
-                        if (!((marker == k_filter_marker_delta &&
-                               filter == filter_mode::delta) ||
-                              (marker == k_filter_marker_x86 &&
-                               filter == filter_mode::x86))) {
+                        if (!((marker == k_filter_marker_delta && filter == filter_mode::delta) ||
+                              (marker == k_filter_marker_x86 && filter == filter_mode::x86))) {
                             return error{error_code::corrupt_data, i};
                         }
                         auto restored = apply_filter(raw.subspan(1u), filter, true,
-                                                       static_cast<std::uint64_t>(off));
-                        if (crc32::compute_best(
-                                tzip::span<const std::byte>(restored.data(),
-                                                            restored.size())) != expected_crc) {
+                                                     static_cast<std::uint64_t>(off));
+                        if (crc32::compute_best(tzip::span<const std::byte>(
+                                restored.data(), restored.size())) != expected_crc) {
                             return error{error_code::checksum_mismatch, i};
                         }
                         if (restored.size() != uncomp)
@@ -430,9 +421,8 @@ parallel_decompress(tzip::span<const std::byte> input,
                 });
                 continue;
             }
-            futs[i] = pool.submit([v, i, tail, prefix_size, filter, &output,
-                                       &block_offsets,
-                                       off = block_offsets[i], sp = scratch_pool]() -> error {
+            futs[i] = pool.submit([v, i, tail, prefix_size, filter, &output, &block_offsets,
+                                   off = block_offsets[i], sp = scratch_pool]() -> error {
                 if (sp) {
                     block_decoder dec;
                     std::vector<std::byte> scratch = sp->acquire(v.data.size());
@@ -453,8 +443,8 @@ parallel_decompress(tzip::span<const std::byte> input,
                     dec.load_prefix(tail);
                 }
                 std::vector<std::byte> block_out;
-                auto r = dec.decode(v.data, 0u, block_out, false, true, 0u, filter,
-                                    block_offsets[i]);
+                auto r =
+                    dec.decode(v.data, 0u, block_out, false, true, 0u, filter, block_offsets[i]);
                 if (!r) {
                     error e = r.error();
                     if (!e.has_block_index())
@@ -463,14 +453,16 @@ parallel_decompress(tzip::span<const std::byte> input,
                 }
                 if (*r != v.data.size())
                     return error{error_code::corrupt_data, i};
-                if (block_out.size() != prefix_size + static_cast<std::size_t>(le::load_u32(v.data, 5u)))
+                if (block_out.size() !=
+                    prefix_size + static_cast<std::size_t>(le::load_u32(v.data, 5u)))
                     return error{error_code::corrupt_data, i};
                 auto dst = output.data() + static_cast<std::ptrdiff_t>(off);
-                std::copy(block_out.begin() + static_cast<std::ptrdiff_t>(prefix_size), block_out.end(), dst);
+                std::copy(block_out.begin() + static_cast<std::ptrdiff_t>(prefix_size),
+                          block_out.end(), dst);
                 return {};
             });
         }
-        
+
         for (std::size_t i = 0; i < futs.size(); ++i) {
             if (!futs[i].has_value())
                 continue;
@@ -490,13 +482,13 @@ parallel_decompress(tzip::span<const std::byte> input,
         for (std::size_t i = 0; i < blocks.size(); ++i) {
             const auto v = blocks[i];
             const std::uint8_t type = std::to_integer<std::uint8_t>(v.data.front());
-            result<std::vector<std::byte>> r =
-                type == static_cast<std::uint8_t>(block_type::stored)
-                    ? decode_stored(v, i)
-                    : decode_one(v, i);
+            result<std::vector<std::byte>> r = type == static_cast<std::uint8_t>(block_type::stored)
+                                                   ? decode_stored(v, i)
+                                                   : decode_one(v, i);
             if (!r)
                 return tzip::unexpected{r.error()};
-            std::copy(r->begin(), r->end(), output.data() + static_cast<std::ptrdiff_t>(block_offsets[i]));
+            std::copy(r->begin(), r->end(),
+                      output.data() + static_cast<std::ptrdiff_t>(block_offsets[i]));
         }
     }
     return output;
@@ -541,15 +533,14 @@ compress(tzip::span<const std::byte> input, compress_settings settings = k_setti
 // corpus tail that dictionary-backed blocks reference through their match
 // distances; it must be the same dictionary the encoder used.
 [[nodiscard]] inline result<std::vector<std::byte>>
-decompress(tzip::span<const std::byte> input,
-           const dictionary::dictionary_data *dict = nullptr,
+decompress(tzip::span<const std::byte> input, const dictionary::dictionary_data *dict = nullptr,
            std::uint32_t reader_parallelism = 0) {
     if (input.empty()) {
         return tzip::unexpected{error{error_code::unexpected_end_of_data}};
     }
-    const bool parallel = effective_parallelism(reader_parallelism == 0
-                                                ? k_default_reader_parallelism
-                                                : reader_parallelism) > 1;
+    const bool parallel =
+        effective_parallelism(reader_parallelism == 0 ? k_default_reader_parallelism
+                                                      : reader_parallelism) > 1;
     if (parallel && input.size() >= 17u) {
         // A single 13-byte header block decodes faster inline than through
         // the pool; parallel slicing only pays off with two or more blocks.
@@ -681,14 +672,13 @@ compress_file(const std::filesystem::path &input_path, const std::filesystem::pa
     if (file_size <= k_file_parallel_threshold && stream_workers(settings) > 1) {
         in.seekg(0, std::ios::beg);
         std::vector<std::byte> data(file_size);
-        in.read(reinterpret_cast<char *>(data.data()),
-                static_cast<std::streamsize>(file_size));
+        in.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(file_size));
         if (in.fail() && !in.eof()) {
             return tzip::unexpected{error{error_code::io_error}};
         }
-        auto r = compress(tzip::span<const std::byte>(data.data(),
-                                                     static_cast<std::size_t>(in.gcount())),
-                          std::move(settings));
+        auto r = compress(
+            tzip::span<const std::byte>(data.data(), static_cast<std::size_t>(in.gcount())),
+            std::move(settings));
         if (!r)
             return tzip::unexpected{r.error()};
         std::ofstream out(output_path, std::ios::binary | std::ios::trunc);
@@ -780,14 +770,12 @@ decompress_file(const std::filesystem::path &input_path, const std::filesystem::
     if (parallel && file_size <= k_file_parallel_threshold) {
         in.seekg(0, std::ios::beg);
         std::vector<std::byte> data(file_size);
-        in.read(reinterpret_cast<char *>(data.data()),
-                static_cast<std::streamsize>(file_size));
+        in.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(file_size));
         if (in.fail() && !in.eof()) {
             return tzip::unexpected{error{error_code::io_error}};
         }
-        auto r = decompress(tzip::span<const std::byte>(data.data(),
-                                                       static_cast<std::size_t>(in.gcount())),
-                            dict);
+        auto r = decompress(
+            tzip::span<const std::byte>(data.data(), static_cast<std::size_t>(in.gcount())), dict);
         if (!r)
             return tzip::unexpected{r.error()};
         std::ofstream out(output_path, std::ios::binary | std::ios::trunc);

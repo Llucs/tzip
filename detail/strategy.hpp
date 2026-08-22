@@ -46,14 +46,14 @@ namespace tzip {
 // ===========================================================================
 
 enum class strategy : std::uint8_t {
-    store = 0,    // raw bytes only (incompressible data)
-    fast = 1,     // cheap hash-chain parsing, no lazy evaluation
-    normal = 2,   // cost-driven lazy match evaluation
-    maximum = 3,  // normal + iterative token-stream re-partitioning
-    fastest = 4,  // LZ4-style direct hash table: one candidate per hash,
-                  // no chains, no lazy evaluation — maximum parse speed
-    raw = 5,      // direct-match raw blocks: parsed LZ77 tokens are written
-                  // to the wire without Huffman modeling (v1.7 raw preset)
+    store = 0,   // raw bytes only (incompressible data)
+    fast = 1,    // cheap hash-chain parsing, no lazy evaluation
+    normal = 2,  // cost-driven lazy match evaluation
+    maximum = 3, // normal + iterative token-stream re-partitioning
+    fastest = 4, // LZ4-style direct hash table: one candidate per hash,
+                 // no chains, no lazy evaluation — maximum parse speed
+    raw = 5,     // direct-match raw blocks: parsed LZ77 tokens are written
+                 // to the wire without Huffman modeling (v1.7 raw preset)
 };
 
 // Pre-encoding filter modes (v1.8, improvement #6). `delta` replaces each
@@ -150,37 +150,97 @@ struct compress_settings {
 // tried, no lazy evaluation, no cost model — the first surviving match
 // wins. Slightly lower ratio on text-heavy input in exchange for a much
 // cheaper per-byte cost.
-inline /* constexpr */ compress_settings k_settings_fast{
-    k_default_block_size, k_default_window, 14, 1, 0, 64, false, false, 0, false,
-    std::numeric_limits<std::size_t>::max(), 0, {}, false, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_fast{k_default_block_size,
+                                                         k_default_window,
+                                                         14,
+                                                         1,
+                                                         0,
+                                                         64,
+                                                         false,
+                                                         false,
+                                                         0,
+                                                         false,
+                                                         std::numeric_limits<std::size_t>::max(),
+                                                         0,
+                                                         {},
+                                                         false,
+                                                         filter_mode::none,
+                                                         checksum_mode::crc32};
 
 // Fastest possible parsing: a direct hash table holds the last position
 // seen for each 4-byte signature, so every input position tries at most
 // one candidate. No chains, no lazy step, no cost model.
-inline /* constexpr */ compress_settings k_settings_fastest{
-    k_default_block_size, k_default_window, 14, 0, 0, 16, false, false, 0, true,
-    std::numeric_limits<std::size_t>::max(), 0, {}, false, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_fastest{k_default_block_size,
+                                                            k_default_window,
+                                                            14,
+                                                            0,
+                                                            0,
+                                                            16,
+                                                            false,
+                                                            false,
+                                                            0,
+                                                            true,
+                                                            std::numeric_limits<std::size_t>::max(),
+                                                            0,
+                                                            {},
+                                                            false,
+                                                            filter_mode::none,
+                                                            checksum_mode::crc32};
 
 // Raw emission preset (v1.7): direct hash table plus raw LZ77 blocks with
 // no Huffman modeling. The cheapest per-byte path in the codec — parsing
 // cost is a single hash lookup per position and emission is a direct bit
 // write — at the cost of a slightly larger wire payload than fast/normal.
-inline /* constexpr */ compress_settings k_settings_raw{
-    k_default_block_size, k_default_window, 14, 0, 0, 16, false, false, 0, true,
-    std::numeric_limits<std::size_t>::max(), 0, {}, true, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_raw{k_default_block_size,
+                                                        k_default_window,
+                                                        14,
+                                                        0,
+                                                        0,
+                                                        16,
+                                                        false,
+                                                        false,
+                                                        0,
+                                                        true,
+                                                        std::numeric_limits<std::size_t>::max(),
+                                                        0,
+                                                        {},
+                                                        true,
+                                                        filter_mode::none,
+                                                        checksum_mode::crc32};
 
-inline /* constexpr */ compress_settings k_settings_normal{
-    k_default_block_size, k_default_window, 16, 128, 32, 128, true, true, 0, false,
-    std::numeric_limits<std::size_t>::max(), 0, {}, false, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_normal{k_default_block_size,
+                                                           k_default_window,
+                                                           16,
+                                                           128,
+                                                           32,
+                                                           128,
+                                                           true,
+                                                           true,
+                                                           0,
+                                                           false,
+                                                           std::numeric_limits<std::size_t>::max(),
+                                                           0,
+                                                           {},
+                                                           false,
+                                                           filter_mode::none,
+                                                           checksum_mode::crc32};
 
-inline /* constexpr */ compress_settings k_settings_maximum{
-    k_default_block_size, k_default_window, 16, 512, 64, 258, true, true, 6, false,
-    std::numeric_limits<std::size_t>::max(), 0, {}, false, filter_mode::none, checksum_mode::crc32
-};
+inline /* constexpr */ compress_settings k_settings_maximum{k_default_block_size,
+                                                            k_default_window,
+                                                            16,
+                                                            512,
+                                                            64,
+                                                            258,
+                                                            true,
+                                                            true,
+                                                            6,
+                                                            false,
+                                                            std::numeric_limits<std::size_t>::max(),
+                                                            0,
+                                                            {},
+                                                            false,
+                                                            filter_mode::none,
+                                                            checksum_mode::crc32};
 
 } // namespace tzip
 #endif // TZIP_DETAIL_STRATEGY_HPP

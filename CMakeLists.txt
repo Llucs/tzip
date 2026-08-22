@@ -282,7 +282,7 @@ install(EXPORT tzip-targets
 # Coverage build: cmake -S . -B build_cov -DTZIP_COVERAGE=ON && cmake --build build_cov
 option(TZIP_COVERAGE "Build with gcov coverage instrumentation" OFF)
 if(TZIP_COVERAGE)
-    target_compile_options(tzip INTERFACE --coverage -O0 -g)
+    target_compile_options(tzip INTERFACE --coverage -O0 -g -fprofile-update=atomic)
     target_link_options(tzip INTERFACE --coverage)
     # Targets still compile cleanly; coverage only adds instrumentation.
 endif()

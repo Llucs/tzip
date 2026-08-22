@@ -46,13 +46,13 @@ namespace tzip {
 namespace le {
 
 [[nodiscard]] inline std::uint16_t load_u16(tzip::span<const std::byte> data,
-                                               std::size_t offset) noexcept {
+                                            std::size_t offset) noexcept {
     return static_cast<std::uint16_t>(std::to_integer<std::uint16_t>(data[offset]) |
                                       (std::to_integer<std::uint16_t>(data[offset + 1u]) << 8u));
 }
 
 [[nodiscard]] inline std::uint32_t load_u32(tzip::span<const std::byte> data,
-                                               std::size_t offset) noexcept {
+                                            std::size_t offset) noexcept {
     return static_cast<std::uint32_t>(std::to_integer<std::uint32_t>(data[offset]) |
                                       (std::to_integer<std::uint32_t>(data[offset + 1u]) << 8u) |
                                       (std::to_integer<std::uint32_t>(data[offset + 2u]) << 16u) |
@@ -60,7 +60,7 @@ namespace le {
 }
 
 [[nodiscard]] inline std::uint64_t load_u64(tzip::span<const std::byte> data,
-                                               std::size_t offset) noexcept {
+                                            std::size_t offset) noexcept {
     return static_cast<std::uint64_t>(load_u32(data, offset)) |
            (static_cast<std::uint64_t>(load_u32(data, offset + 4u)) << 32u);
 }
@@ -95,26 +95,23 @@ inline void store_bytes(std::vector<std::byte> &out, std::string_view s) noexcep
 }
 
 inline void overwrite_u64(std::vector<std::byte> &out, std::size_t offset,
-                             std::uint64_t v) noexcept {
+                          std::uint64_t v) noexcept {
     for (int i = 0; i < 8; ++i) {
         out[offset + static_cast<std::size_t>(i)] =
             static_cast<std::byte>((v >> (8u * static_cast<std::uint32_t>(i))) & 0xFFu);
     }
 }
-inline void store_u16(std::vector<std::byte> &out, std::size_t offset,
-                         std::uint16_t v) noexcept {
+inline void store_u16(std::vector<std::byte> &out, std::size_t offset, std::uint16_t v) noexcept {
     out[offset] = static_cast<std::byte>(v & 0xFFu);
     out[offset + 1u] = static_cast<std::byte>((v >> 8u) & 0xFFu);
 }
-inline void store_u32(std::vector<std::byte> &out, std::size_t offset,
-                         std::uint32_t v) noexcept {
+inline void store_u32(std::vector<std::byte> &out, std::size_t offset, std::uint32_t v) noexcept {
     out[offset] = static_cast<std::byte>(v & 0xFFu);
     out[offset + 1u] = static_cast<std::byte>((v >> 8u) & 0xFFu);
     out[offset + 2u] = static_cast<std::byte>((v >> 16u) & 0xFFu);
     out[offset + 3u] = static_cast<std::byte>((v >> 24u) & 0xFFu);
 }
-inline void store_u64(std::vector<std::byte> &out, std::size_t offset,
-                         std::uint64_t v) noexcept {
+inline void store_u64(std::vector<std::byte> &out, std::size_t offset, std::uint64_t v) noexcept {
     store_u32(out, offset, static_cast<std::uint32_t>(v));
     store_u32(out, offset + 4u, static_cast<std::uint32_t>(v >> 32u));
 }

@@ -236,12 +236,12 @@ class stream_decompressor {
         if (read_pos_ != 0) {
             compact_buffer();
         }
-    // A raw tzc stream may begin with the 4-byte magic "TZC\x01" or the
-    // v1.8 extended 8-byte header "TZC\x02" (used by filtered streams to
-    // carry the filter id). Detection is unambiguous: a legacy block always
-    // starts with a valid block type byte (0 = stored, 1/2 = compressed),
-    // while both magics start with 0x54 ('T'), which is not a valid type.
-    // We strip the header from the decoder's view of the bitstream once.
+        // A raw tzc stream may begin with the 4-byte magic "TZC\x01" or the
+        // v1.8 extended 8-byte header "TZC\x02" (used by filtered streams to
+        // carry the filter id). Detection is unambiguous: a legacy block always
+        // starts with a valid block type byte (0 = stored, 1/2 = compressed),
+        // while both magics start with 0x54 ('T'), which is not a valid type.
+        // We strip the header from the decoder's view of the bitstream once.
         if (!magic_checked_) {
             const auto first = static_cast<std::uint8_t>(buffered_[read_pos_]);
             if (buffered_.size() - read_pos_ >= 4u && first != 0u && first != 1u && first != 2u) {
@@ -254,8 +254,7 @@ class stream_decompressor {
                     // The extended header carries the filter id in byte 4;
                     // bytes 5..7 are reserved and must be zero.
                     if (buffered_.size() - read_pos_ >= k_tzc_stream_header_size) {
-                        const auto flags = std::to_integer<std::uint8_t>(
-                            buffered_[read_pos_ + 4u]);
+                        const auto flags = std::to_integer<std::uint8_t>(buffered_[read_pos_ + 4u]);
                         if (flags == k_tzc_stream_flag_filter_delta) {
                             filter_ = filter_mode::delta;
                         } else if (flags == k_tzc_stream_flag_filter_x86) {
@@ -300,8 +299,8 @@ class stream_decompressor {
             // The block's position in the decoded output is the size
             // accumulated so far; filtered transforms (x86) need it to
             // anchor their absolute/relative address conversion.
-            auto r = dec.decode(tzip::span<const std::byte>(buffered_.data() + read_pos_, total), 0u,
-                                block_out, false, true, 0u, filter_,
+            auto r = dec.decode(tzip::span<const std::byte>(buffered_.data() + read_pos_, total),
+                                0u, block_out, false, true, 0u, filter_,
                                 static_cast<std::uint64_t>(decoded.size()));
             if (!r)
                 return tzip::unexpected{r.error()};

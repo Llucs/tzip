@@ -62,13 +62,14 @@ class bit_writer {
         : out_{&out}, borrowed_{true} {}
 
     constexpr void write_bits(std::uint32_t value, std::uint32_t count) noexcept {
-        if (count == 0) return;
+        if (count == 0)
+            return;
         if (out_ == nullptr) {
             std::uint32_t total = bit_pos_ + count;
             bit_pos_ = total & 7u;
             return;
         }
-        
+
         // Fast path for small bit counts: avoid the loop by pre-shifting.
         // Huffman symbols and extra bits are rarely more than 16 bits.
         for (std::uint32_t i = 0; i < count; ++i) {
@@ -78,7 +79,8 @@ class bit_writer {
 
     // Emit a Huffman code: the most significant bit of `code` goes first.
     constexpr void write_code(std::uint32_t code, std::uint32_t length) noexcept {
-        if (length == 0) return;
+        if (length == 0)
+            return;
         // MSB-first loop: Huffman codes are canonical, so bits are packed
         // starting from the most significant bit of the symbol code.
         for (std::uint32_t i = 0; i < length; ++i) {
@@ -150,7 +152,8 @@ class bit_reader {
     }
 
     [[nodiscard]] constexpr std::uint32_t read_bits(std::uint32_t count) noexcept {
-        if (count == 0) return 0;
+        if (count == 0)
+            return 0;
         // Optimized bit reader: read up to 24 bits at once using a sliding
         // window of bytes to avoid the bit-by-bit loop.
         std::uint32_t value = 0;

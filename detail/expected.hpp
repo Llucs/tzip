@@ -57,15 +57,12 @@ namespace detail_exp {
 #if defined(__cpp_lib_constexpr_dynamic_alloc) && (__cpp_lib_constexpr_dynamic_alloc >= 201907L)
 // C++20 onward provides std::construct_at directly; delegate to it so the
 // fallback keeps working without adding another dependency.
-template <typename T, typename... Args>
-constexpr T *construct_at(T *ptr, Args &&...args) {
+template <typename T, typename... Args> constexpr T *construct_at(T *ptr, Args &&...args) {
     return std::construct_at(ptr, std::forward<Args>(args)...);
 }
 #else
-template <typename T, typename... Args>
-constexpr T *construct_at(T *ptr, Args &&...args) {
-    return static_cast<T *>(::new (static_cast<void *>(ptr))
-                                 T(std::forward<Args>(args)...));
+template <typename T, typename... Args> constexpr T *construct_at(T *ptr, Args &&...args) {
+    return static_cast<T *>(::new (static_cast<void *>(ptr)) T(std::forward<Args>(args)...));
 }
 #endif
 
@@ -119,8 +116,9 @@ namespace detail_exp {
 
 // Value storage: when T is void there is no value storage at all.
 template <typename T, typename E, bool IsVoid = std::is_void_v<T>> struct value_storage {
-    alignas((alignof(T) < alignof(E)) ? alignof(E) : alignof(T))
-        char data[(sizeof(T) < sizeof(E)) ? sizeof(E) : sizeof(T)]{};
+    alignas((alignof(T) < alignof(E))
+                ? alignof(E)
+                : alignof(T)) char data[(sizeof(T) < sizeof(E)) ? sizeof(E) : sizeof(T)]{};
 
     void destroy_value() noexcept {
         std::launder(reinterpret_cast<T *>(data))->~T();
@@ -198,8 +196,8 @@ template <typename T, typename E> class expected {
             storage_.construct_default_value();
     }
 
-    expected(const expected &other) noexcept(
-        std::is_nothrow_copy_constructible_v<T> && std::is_nothrow_copy_constructible_v<E>)
+    expected(const expected &other) noexcept(std::is_nothrow_copy_constructible_v<T> &&
+                                             std::is_nothrow_copy_constructible_v<E>)
         : has_value_{other.has_value_} {
         if (has_value_)
             storage_.construct_value(*other.value_ptr());
@@ -207,8 +205,8 @@ template <typename T, typename E> class expected {
             storage_.construct_error(other.error());
     }
 
-    expected(expected &&other) noexcept(
-        std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_constructible_v<E>)
+    expected(expected &&other) noexcept(std::is_nothrow_move_constructible_v<T> &&
+                                        std::is_nothrow_move_constructible_v<E>)
         : has_value_{other.has_value_} {
         if (has_value_)
             storage_.construct_value(std::move(*other.value_ptr()));
@@ -216,19 +214,16 @@ template <typename T, typename E> class expected {
             storage_.construct_error(std::move(other.error()));
     }
 
-    template <typename U = T,
-              std::enable_if_t<std::is_constructible_v<T, U> && !std::is_same_v<std::decay_t<U>,
-                                                                                expected>,
-                               int> = 0>
-    expected(U &&value) noexcept(std::is_nothrow_constructible_v<T, U>)
-        : has_value_{true} {
+    template <typename U = T, std::enable_if_t<std::is_constructible_v<T, U> &&
+                                                   !std::is_same_v<std::decay_t<U>, expected>,
+                                               int> = 0>
+    expected(U &&value) noexcept(std::is_nothrow_constructible_v<T, U>) : has_value_{true} {
         storage_.construct_value(std::forward<U>(value));
     }
 
-    template <typename G = E,
-              std::enable_if_t<std::is_constructible_v<E, G> && !std::is_same_v<std::decay_t<G>,
-                                                                                unexpected<G>>,
-                               int> = 0>
+    template <typename G = E, std::enable_if_t<std::is_constructible_v<E, G> &&
+                                                   !std::is_same_v<std::decay_t<G>, unexpected<G>>,
+                                               int> = 0>
     expected(unexpected<G> const &err) noexcept(std::is_nothrow_constructible_v<E, G>)
         : has_value_{false} {
         storage_.construct_error(err.error());
@@ -244,16 +239,16 @@ template <typename T, typename E> class expected {
         destroy();
     }
 
-    expected &operator=(const expected &other) noexcept(
-        std::is_nothrow_copy_assignable_v<T> && std::is_nothrow_copy_assignable_v<E>) {
+    expected &operator=(const expected &other) noexcept(std::is_nothrow_copy_assignable_v<T> &&
+                                                        std::is_nothrow_copy_assignable_v<E>) {
         if (this == &other)
             return *this;
         assign_copy(other);
         return *this;
     }
 
-    expected &operator=(expected &&other) noexcept(
-        std::is_nothrow_move_assignable_v<T> && std::is_nothrow_move_assignable_v<E>) {
+    expected &operator=(expected &&other) noexcept(std::is_nothrow_move_assignable_v<T> &&
+                                                   std::is_nothrow_move_assignable_v<E>) {
         if (this == &other)
             return *this;
         assign_move(std::move(other));
@@ -367,10 +362,9 @@ template <typename E> class expected<void, E> {
             storage_.construct_error(std::move(other.error()));
     }
 
-    template <typename G = E,
-              std::enable_if_t<std::is_constructible_v<E, G> && !std::is_same_v<std::decay_t<G>,
-                                                                                unexpected<G>>,
-                               int> = 0>
+    template <typename G = E, std::enable_if_t<std::is_constructible_v<E, G> &&
+                                                   !std::is_same_v<std::decay_t<G>, unexpected<G>>,
+                                               int> = 0>
     expected(unexpected<G> const &err) noexcept(std::is_nothrow_constructible_v<E, G>)
         : has_value_{false} {
         storage_.construct_error(err.error());

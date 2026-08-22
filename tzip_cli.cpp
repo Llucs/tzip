@@ -124,33 +124,46 @@ void print_help() {
     tzip::println("      tzip [-h|--help]");
     tzip::println("      tzip [-L|--license]");
     tzip::println("Archive commands (the .tzip container — multi-file, CRCs, repair):");
-    tzip::println("      {}compress files into <archive.tzip>", pad("tzip pack     <archive> <file> [file ...]", col_syn));
-    tzip::println("      {}extract all entries into <directory>", pad("tzip unpack   <archive> <directory>", col_syn));
-    tzip::println("      {}list entries; -l for details", pad("tzip list     <archive> [-l]", col_syn));
+    tzip::println("      {}compress files into <archive.tzip>",
+                  pad("tzip pack     <archive> <file> [file ...]", col_syn));
+    tzip::println("      {}extract all entries into <directory>",
+                  pad("tzip unpack   <archive> <directory>", col_syn));
+    tzip::println("      {}list entries; -l for details",
+                  pad("tzip list     <archive> [-l]", col_syn));
     tzip::println("      {}verify archive integrity", pad("tzip test     <archive>", col_syn));
-    tzip::println("      {}extract one entry verbatim into <output>", pad("tzip preview  <archive> <entry> <output>", col_syn));
-    tzip::println("      {}recover readable blocks of <entry> into <output>", pad("tzip repair   <archive> <entry> <output>", col_syn));
+    tzip::println("      {}extract one entry verbatim into <output>",
+                  pad("tzip preview  <archive> <entry> <output>", col_syn));
+    tzip::println("      {}recover readable blocks of <entry> into <output>",
+                  pad("tzip repair   <archive> <entry> <output>", col_syn));
     tzip::println("      {}show archive metadata", pad("tzip info     <archive>", col_syn));
     tzip::println("Raw stream commands (the tzc codec — single file):");
-    tzip::println("      {}compress <input> into <output> (or \"-\" for stdout)", pad("tzip compress <input> <output> [-f|-m|-r] [--filter=delta|x86]", col_syn));
-    tzip::println("      {}decompress <input> into <output> (or \"-\" for stdout)", pad("tzip decompress <input> <output>", col_syn));
-    tzip::println("      {}throughput & ratio test", pad("tzip bench    <file> [file ...] [-f|-m|-r]", col_syn));
+    tzip::println("      {}compress <input> into <output> (or \"-\" for stdout)",
+                  pad("tzip compress <input> <output> [-f|-m|-r] [--filter=delta|x86]", col_syn));
+    tzip::println("      {}decompress <input> into <output> (or \"-\" for stdout)",
+                  pad("tzip decompress <input> <output>", col_syn));
+    tzip::println("      {}throughput & ratio test",
+                  pad("tzip bench    <file> [file ...] [-f|-m|-r]", col_syn));
     tzip::println("Dictionary commands (v1.4 — train from representative data):");
-    tzip::println("      {}train <dict.bin> from <file> [file ...]", pad("tzip train    <dict.bin> <file> [file ...]", col_syn));
-    tzip::println("      {}show dictionary provenance & stats", pad("tzip dictinfo <dict.bin>", col_syn));
+    tzip::println("      {}train <dict.bin> from <file> [file ...]",
+                  pad("tzip train    <dict.bin> <file> [file ...]", col_syn));
+    tzip::println("      {}show dictionary provenance & stats",
+                  pad("tzip dictinfo <dict.bin>", col_syn));
     tzip::println();
     tzip::println("Flags:");
     tzip::println("  -v, --version    print version and exit");
     tzip::println("  -h, --help       print this help and exit");
     tzip::println("  -L, --license    print the license and exit");
     tzip::println("  --dict <file>    compress with a trained dictionary (pack, compress, bench)");
-    tzip::println("  --filter=<name>  pre-encoding filter: delta or x86, improves binary/exe ratio");
-    tzip::println("  --sha256         verify packed entries with SHA-256 in addition to CRC-32 (v1.8)");
+    tzip::println(
+        "  --filter=<name>  pre-encoding filter: delta or x86, improves binary/exe ratio");
+    tzip::println(
+        "  --sha256         verify packed entries with SHA-256 in addition to CRC-32 (v1.8)");
     tzip::println("  -l, --verbose    list entries with CRC32, mode, size and mtime (UTC)");
     tzip::println("  -f, --fast       fast compression (single hash-chain pass)");
     tzip::println("  -F, --fastest    fastest compression (direct hash table, LZ4-style)");
     tzip::println("  -m, --max        maximum compression (cost-driven re-partitioning)");
-    tzip::println("  -r, --raw        raw blocks: fixed-length match codes with no Huffman modeling (v1.7)");
+    tzip::println(
+        "  -r, --raw        raw blocks: fixed-length match codes with no Huffman modeling (v1.7)");
     tzip::println("  -o, --stdout     write output to stdout (same as \"-\" as output path)");
     tzip::println("  -                use \"-\" as a path for stdin or stdout (pipes)");
     tzip::println("  --               treat everything after this as paths");
@@ -167,8 +180,8 @@ std::string format_mtime(std::uint64_t mtime_ns) {
     t = std::chrono::system_clock::to_time_t(
         std::chrono::system_clock::time_point(sys.time_since_epoch()));
 #else
-    t = std::chrono::system_clock::to_time_t(
-        std::chrono::system_clock::time_point(std::chrono::duration_cast<std::chrono::system_clock::duration>(sys_epoch)));
+    t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(
+        std::chrono::duration_cast<std::chrono::system_clock::duration>(sys_epoch)));
 #endif
     std::tm tm{};
     gmtime_r(&t, &tm);
@@ -326,10 +339,10 @@ int do_pack(int argc, char **argv) {
     }
 
     tzip::compress_settings settings = level_flag == "fastest" ? tzip::k_settings_fastest
-                                     : level_flag == "fast"   ? tzip::k_settings_fast
-                                     : level_flag == "raw"    ? tzip::k_settings_raw
-                                     : level_flag == "max" ? tzip::k_settings_maximum
-                                                           : tzip::k_settings_normal;
+                                       : level_flag == "fast"  ? tzip::k_settings_fast
+                                       : level_flag == "raw"   ? tzip::k_settings_raw
+                                       : level_flag == "max"   ? tzip::k_settings_maximum
+                                                               : tzip::k_settings_normal;
     if (!dict_path.empty()) {
         auto d = tzip::dictionary::load_dictionary(dict_path);
         if (!d) {
@@ -393,7 +406,7 @@ int do_pack(int argc, char **argv) {
         return 1;
     }
     tzip::println("created {} ({} entries, {} ms)", archive.string(), writer.entry_count(),
-                 elapsed.count());
+                  elapsed.count());
     return 0;
 }
 
@@ -502,10 +515,10 @@ int do_list(int argc, char **argv) {
     }
     if (verbose) {
         tzip::println("{:>12}  {:>8}  {:>10}  {:>19}  {}", "CRC32", "mode", "size", "mtime (UTC)",
-                     "name");
+                      "name");
         for (const auto &e : reader.entries()) {
             tzip::println("{:>12}  {:>8o}  {:>10}  {}  {}", e.crc32, e.mode, e.size,
-                         format_mtime(e.mtime_ns), e.name);
+                          format_mtime(e.mtime_ns), e.name);
         }
     } else {
         tzip::println("{:>12}  {:>8}  {:>10}  {}", "CRC32", "mode", "size", "name");
@@ -581,7 +594,7 @@ int do_preview(int argc, char **argv) {
     }
     if (paths.size() != 3) {
         tzip::println(std::cerr,
-                     "error: preview requires an archive path, an entry name and an output path");
+                      "error: preview requires an archive path, an entry name and an output path");
         return 2;
     }
     tzip::archive_reader reader;
@@ -667,7 +680,7 @@ int do_repair(int argc, char **argv) {
     }
     if (paths.size() != 3) {
         tzip::println(std::cerr,
-                     "error: repair requires an archive path, an entry name and an output path");
+                      "error: repair requires an archive path, an entry name and an output path");
         return 2;
     }
     // Repair opens with relaxed CRC checking on purpose: the archive body
@@ -710,8 +723,8 @@ int do_repair(int argc, char **argv) {
     std::size_t recovered = 0;
     for (const auto &b : report->blocks) {
         tzip::println("{:>5}  {}  {}  {:>8}  {:>7}  {:>9}", b.index, b.ok ? "yes" : "no ",
-                     b.partial ? "yes " : "no ", b.expected_bytes, b.decoded_bytes,
-                     b.recovered_bytes);
+                      b.partial ? "yes " : "no ", b.expected_bytes, b.decoded_bytes,
+                      b.recovered_bytes);
         if (b.ok && b.decoded_bytes == b.expected_bytes) {
             recovered += static_cast<std::size_t>(b.decoded_bytes);
         } else if (rebuild_flag && b.partial) {
@@ -753,8 +766,6 @@ int do_info(int argc, char **argv) {
     tzip::println("index offset:{}", h.index_offset);
     return 0;
 }
-
-
 
 // stdin / stdout plumbing for the pipe-friendly '-' and --stdout forms.
 // '-' as a path means the standard stream; everywhere else the path is
@@ -913,10 +924,10 @@ int do_raw_compress(int argc, char **argv) {
         }
     }
     tzip::compress_settings settings = level_flag == "fastest" ? tzip::k_settings_fastest
-                                     : level_flag == "fast"   ? tzip::k_settings_fast
-                                     : level_flag == "raw"    ? tzip::k_settings_raw
-                                     : level_flag == "max" ? tzip::k_settings_maximum
-                                                           : tzip::k_settings_normal;
+                                       : level_flag == "fast"  ? tzip::k_settings_fast
+                                       : level_flag == "raw"   ? tzip::k_settings_raw
+                                       : level_flag == "max"   ? tzip::k_settings_maximum
+                                                               : tzip::k_settings_normal;
     if (!dict_path.empty()) {
         auto d = tzip::dictionary::load_dictionary(dict_path);
         if (!d) {
@@ -941,8 +952,7 @@ int do_raw_compress(int argc, char **argv) {
     if (filter_x86) {
         settings.filter = tzip::filter_mode::x86;
     }
-    if (settings.filter != tzip::filter_mode::none &&
-        settings.filter != tzip::filter_mode::delta &&
+    if (settings.filter != tzip::filter_mode::none && settings.filter != tzip::filter_mode::delta &&
         settings.filter != tzip::filter_mode::x86) {
         settings.filter = tzip::filter_mode::none;
     }
@@ -955,7 +965,8 @@ int do_raw_compress(int argc, char **argv) {
         const char *which = settings.filter == tzip::filter_mode::delta ? "delta" : "x86";
         tzip::println(std::cerr,
                       "warning: --filter={} is rarely useful on text-like "
-                      "content; the filtered output is likely larger", which);
+                      "content; the filtered output is likely larger",
+                      which);
     }
     std::ifstream in_file;
     std::ofstream out_file;
@@ -980,8 +991,7 @@ int do_raw_compress(int argc, char **argv) {
     // is the only correct option when the input cannot be seeked.
     if (!stdin_input && !stdout_output) {
         auto r = tzip::compress_file(std::filesystem::path(paths[0]),
-                                     std::filesystem::path(paths[1]),
-                                     std::move(settings));
+                                     std::filesystem::path(paths[1]), std::move(settings));
         if (!r) {
             tzip::println(std::cerr, "error: {}", r.error().message());
             return 1;
@@ -1069,10 +1079,10 @@ int do_raw_bench(int argc, char **argv) {
         return 2;
     }
     tzip::compress_settings settings = level_flag == "fastest" ? tzip::k_settings_fastest
-                                     : level_flag == "fast"   ? tzip::k_settings_fast
-                                     : level_flag == "raw"    ? tzip::k_settings_raw
-                                     : level_flag == "max" ? tzip::k_settings_maximum
-                                                           : tzip::k_settings_normal;
+                                       : level_flag == "fast"  ? tzip::k_settings_fast
+                                       : level_flag == "raw"   ? tzip::k_settings_raw
+                                       : level_flag == "max"   ? tzip::k_settings_maximum
+                                                               : tzip::k_settings_normal;
     if (!dict_path.empty()) {
         auto d = tzip::dictionary::load_dictionary(dict_path);
         if (!d) {
@@ -1156,7 +1166,7 @@ int do_raw_bench(int argc, char **argv) {
     }
     double ratio = static_cast<double>(comp_size) / static_cast<double>(input.size()) * 100.0;
     tzip::println("{} bytes -> {} bytes ({:.1f}%) in {} round(s)", input.size(), comp_size, ratio,
-                 rounds);
+                  rounds);
     tzip::println("compression:   {:.1f} MB/s", c_best);
     tzip::println("decompression: {:.1f} MB/s", d_best);
     return 0;
@@ -1164,7 +1174,9 @@ int do_raw_bench(int argc, char **argv) {
 
 int do_train(int argc, char **argv) {
     if (argc < 4) {
-        tzip::println(std::cerr, "error: train requires an output dictionary path and at least one corpus file");
+        tzip::println(
+            std::cerr,
+            "error: train requires an output dictionary path and at least one corpus file");
         return 2;
     }
     std::vector<std::filesystem::path> files;
@@ -1183,7 +1195,7 @@ int do_train(int argc, char **argv) {
     }
     if (window_size < tzip::k_min_window || window_size > tzip::k_max_window) {
         tzip::println(std::cerr, "error: window must be between {} and {}", tzip::k_min_window,
-                     tzip::k_max_window);
+                      tzip::k_max_window);
         return 2;
     }
 
@@ -1217,7 +1229,7 @@ int do_train(int argc, char **argv) {
     }
 
     tzip::println("training dictionary from {} bytes across {} file(s)...", total_bytes,
-                 files.size());
+                  files.size());
     auto dict = tzip::dictionary::build_from(spans, window_size);
 
     std::ofstream out(std::filesystem::path(argv[2]), std::ios::binary);
@@ -1230,8 +1242,7 @@ int do_train(int argc, char **argv) {
         tzip::println(std::cerr, "error: {}", s.error().message());
         return 1;
     }
-    out.write(reinterpret_cast<const char *>(s->data()),
-              static_cast<std::streamsize>(s->size()));
+    out.write(reinterpret_cast<const char *>(s->data()), static_cast<std::streamsize>(s->size()));
     if (!out) {
         tzip::println(std::cerr, "error: write failed");
         return 1;
@@ -1247,8 +1258,8 @@ int do_train(int argc, char **argv) {
             ++dist_used;
     }
     tzip::println("created {} ({} bytes, {} literal/length symbols, {} distance symbols, "
-                 "window {} KiB)",
-                 argv[2], s->size(), lit_used, dist_used, dict.window_size / 1024);
+                  "window {} KiB)",
+                  argv[2], s->size(), lit_used, dist_used, dict.window_size / 1024);
     return 0;
 }
 
@@ -1422,9 +1433,9 @@ int do_raw_decompress(int argc, char **argv) {
     // overload which delegates to the parallel block decoder, while
     // pipes keep the bounded-memory streaming decoder.
     if (!stdin_input && !stdout_output && dict_ptr == nullptr) {
-        auto r = tzip::decompress_file(std::filesystem::path(paths[0]),
-                                       std::filesystem::path(paths[1]),
-                                       nullptr, 1u << 22, threads_flag);
+        auto r =
+            tzip::decompress_file(std::filesystem::path(paths[0]), std::filesystem::path(paths[1]),
+                                  nullptr, 1u << 22, threads_flag);
         if (!r) {
             tzip::println(std::cerr, "error: {}", r.error().message());
             return 1;
@@ -1468,9 +1479,10 @@ int main(int argc, char **argv) {
     if (command == "-v" || command == "--version") {
         tzip::println("tzip v{}", tzip::k_version_string);
         tzip::println("format:   {} (format code {:#010x}), author: {}", tzip::k_format_name,
-                     tzip::k_version_code, tzip::k_format_author);
+                      tzip::k_version_code, tzip::k_format_author);
         tzip::println("{}", tzip::k_format_description);
-        tzip::println("codec:    tzc (deflate-style LZ77 + canonical Huffman), method id {:#06x}", 1u);
+        tzip::println("codec:    tzc (deflate-style LZ77 + canonical Huffman), method id {:#06x}",
+                      1u);
         return 0;
     }
     if (command == "pack")

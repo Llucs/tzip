@@ -102,8 +102,7 @@ class thread_pool {
     // Submit a task and obtain a future for its result. Safe to call from any
     // thread; tasks may complete in any order but futures are delivered in
     // submission order (the caller reassembles output sequentially).
-    template <typename F>
-    auto submit(F &&task) -> std::future<std::invoke_result_t<F>> {
+    template <typename F> auto submit(F &&task) -> std::future<std::invoke_result_t<F>> {
         using R = std::invoke_result_t<F>;
         auto fn = std::make_shared<std::packaged_task<R()>>(std::forward<F>(task));
         std::future<R> future = fn->get_future();

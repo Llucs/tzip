@@ -58,7 +58,7 @@ inline constexpr std::uint64_t k_footer_signature = 0x00444E45'50495A54ull; // "
 
 inline constexpr std::size_t k_archive_header_size = 56u;
 inline constexpr std::size_t k_entry_local_header_min = 34u; // 2 + name + 4 + 8 + 8 + 4 + 8
-inline constexpr std::size_t k_block_index_entry = 8u;      // comp(4) + uncomp(4)
+inline constexpr std::size_t k_block_index_entry = 8u;       // comp(4) + uncomp(4)
 inline constexpr std::size_t k_central_entry_size =
     44u; // hash(8)+offset(8)+size(8)+crc(4)+mode(4)+mtime(8)+name_len(4)
 inline constexpr std::size_t k_footer_size =
@@ -76,8 +76,8 @@ struct entry_info {
     std::uint32_t mode{0644};
     std::uint32_t crc32{0};
     std::array<std::uint8_t, 32> sha256{}; // filled when the archive uses
-                                            // the SHA-256 checksum mode
-                                            // (v1.8, improvement #7)
+                                           // the SHA-256 checksum mode
+                                           // (v1.8, improvement #7)
     bool has_sha256{false};
     std::uint64_t name_hash{0};
     std::uint64_t local_offset{0};
@@ -95,13 +95,13 @@ struct block_repair_report {
     struct block_status {
         std::uint32_t index{0};
         bool ok{false};
-        std::uint64_t expected_bytes{0}; // uncomp size stored in the block
-        std::uint64_t decoded_bytes{0};  // bytes actually decoded
+        std::uint64_t expected_bytes{0};  // uncomp size stored in the block
+        std::uint64_t decoded_bytes{0};   // bytes actually decoded
         std::uint64_t recovered_bytes{0}; // best-effort bytes salvaged from a
                                           // damaged block (rebuild mode only;
                                           // uncertified — no CRC coverage)
-        bool partial{false};             // true when recovered_bytes came from
-                                         // a block whose payload failed CRC
+        bool partial{false};              // true when recovered_bytes came from
+                                          // a block whose payload failed CRC
     };
     std::vector<block_status> blocks{};
     std::vector<std::byte> recovered{}; // concatenated bytes from ok blocks
@@ -340,7 +340,8 @@ read_central_index(tzip::span<const std::byte> data, std::size_t offset, std::si
     entries.reserve(count);
     std::size_t pos = offset + 12u;
     std::uint32_t expected_crc = le::load_u32(data, offset + size - 4u);
-    std::uint32_t crc = crc32::compute_best(tzip::span<const std::byte>(data.data() + offset, size - 4u));
+    std::uint32_t crc =
+        crc32::compute_best(tzip::span<const std::byte>(data.data() + offset, size - 4u));
     if (crc != expected_crc) {
         return tzip::unexpected{error{error_code::checksum_mismatch}};
     }

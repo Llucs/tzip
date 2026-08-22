@@ -62,7 +62,6 @@ constexpr int k_total = k_stream_seed_cases + k_archive_seed_cases + k_blob_case
 
 std::mt19937 g_rng(0xDEADBEEFu);
 
-
 std::vector<std::byte> make_random(std::size_t n) {
     std::vector<std::byte> out(n);
     for (auto &b : out)
@@ -72,9 +71,8 @@ std::vector<std::byte> make_random(std::size_t n) {
 
 std::vector<std::byte> make_text(std::size_t n) {
     std::vector<std::byte> out(n);
-    const char alpha[] =
-        "the quick brown fox jumps over the lazy dog. "
-        "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
+    const char alpha[] = "the quick brown fox jumps over the lazy dog. "
+                         "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
     for (std::size_t i = 0; i < n; ++i)
         out[i] = std::byte(static_cast<std::uint8_t>(alpha[i % (sizeof(alpha) - 1)]));
     return out;
@@ -127,8 +125,7 @@ std::vector<case_desc> stream_seeds() {
         if (rc && !rc->empty()) {
             std::vector<std::byte> raw_stream = std::move(*rc);
             out.push_back({name + "_raw", raw_stream});
-            for (std::size_t cut = 1; cut < std::min<std::size_t>(raw_stream.size(), 256u);
-                 ++cut) {
+            for (std::size_t cut = 1; cut < std::min<std::size_t>(raw_stream.size(), 256u); ++cut) {
                 out.push_back({name + "_raw_trunc_" + std::to_string(cut),
                                std::vector<std::byte>(raw_stream.begin(),
                                                       raw_stream.begin() +
@@ -138,8 +135,8 @@ std::vector<case_desc> stream_seeds() {
         // Truncations at every byte boundary of the first 512 bytes.
         for (std::size_t cut = 1; cut < std::min<std::size_t>(stream.size(), 512u); ++cut) {
             out.push_back({name + "_trunc_" + std::to_string(cut),
-                           std::vector<std::byte>(stream.begin(), stream.begin() +
-                                                                       static_cast<std::ptrdiff_t>(cut))});
+                           std::vector<std::byte>(
+                               stream.begin(), stream.begin() + static_cast<std::ptrdiff_t>(cut))});
         }
         // Truncation after the magic.
         if (stream.size() > 4u) {
@@ -196,8 +193,8 @@ std::vector<case_desc> archive_seeds(fs::path workdir) {
         out.push_back({"archive_" + std::to_string(pi), bytes});
         for (std::size_t cut = 1; cut < std::min<std::size_t>(bytes.size(), 1024u); ++cut) {
             out.push_back({"archive_" + std::to_string(pi) + "_trunc_" + std::to_string(cut),
-                           std::vector<std::byte>(bytes.begin(), bytes.begin() +
-                                                                    static_cast<std::ptrdiff_t>(cut))});
+                           std::vector<std::byte>(
+                               bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(cut))});
         }
         fs::remove(arch);
         for (auto &p : real_files)
@@ -233,8 +230,8 @@ int run_stream(tzip::span<const std::byte> data) {
         std::size_t step = 7u;
         std::size_t off = 0;
         while (off < data.size()) {
-            auto chunk = tzip::span<const std::byte>(data.data() + off,
-                                                    std::min(step, data.size() - off));
+            auto chunk =
+                tzip::span<const std::byte>(data.data() + off, std::min(step, data.size() - off));
             auto w = dec.write(chunk);
             if (!w)
                 return 0; // typed error: exactly what we want from garbage input
@@ -262,8 +259,8 @@ int run_stream(tzip::span<const std::byte> data) {
 }
 
 int run_archive(tzip::span<const std::byte> data) {
-    fs::path tmp = fs::temp_directory_path() /
-                   ("tzip_fuzz_" + std::to_string(g_rng() & 0xFFFFFFu) + ".tzip");
+    fs::path tmp =
+        fs::temp_directory_path() / ("tzip_fuzz_" + std::to_string(g_rng() & 0xFFFFFFu) + ".tzip");
     {
         std::ofstream f(tmp, std::ios::binary);
         f.write(reinterpret_cast<const char *>(data.data()),
@@ -311,7 +308,8 @@ int mutate_stream_cases() {
         } else if (k == 3) {
             // Corrupt the magic and nothing else.
             if (bytes.size() >= 4u)
-                bytes[0] = std::byte(static_cast<std::uint8_t>(~std::to_integer<std::uint8_t>(bytes[0])));
+                bytes[0] =
+                    std::byte(static_cast<std::uint8_t>(~std::to_integer<std::uint8_t>(bytes[0])));
         } else if (k == 4) {
             // Claim a huge block in the header of the first block.
             if (bytes.size() >= 17u) {
@@ -471,8 +469,9 @@ int long_archive_cases(fs::path workdir) {
 
 int main() {
     fs::path workdir = fs::temp_directory_path() / "tzip_fuzz_work";
-    std::fprintf(stderr, "fuzz: %d mutants (%d stream / %d archive / %d blob / %d long stream / "
-                         "%d long archive)\n",
+    std::fprintf(stderr,
+                 "fuzz: %d mutants (%d stream / %d archive / %d blob / %d long stream / "
+                 "%d long archive)\n",
                  k_total, k_stream_seed_cases, k_archive_seed_cases, k_blob_cases,
                  k_long_stream_cases, k_long_archive_cases);
 

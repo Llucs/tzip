@@ -74,9 +74,8 @@ namespace simd {
 }
 
 #if defined(__SSE2__)
-[[nodiscard, gnu::target("sse2")]] inline std::uint32_t compare_sse2(const std::byte *a,
-                                                                     const std::byte *b,
-                                                                     std::size_t limit) noexcept {
+[[nodiscard, gnu::target("sse2")]] inline std::uint32_t
+compare_sse2(const std::byte *a, const std::byte *b, std::size_t limit) noexcept {
     std::uint32_t n = 0;
     while (n + 16u <= limit) {
         __m128i va = _mm_loadu_si128(reinterpret_cast<const __m128i *>(a + n));
@@ -90,9 +89,8 @@ namespace simd {
 #endif
 
 #if defined(__AVX2__)
-[[nodiscard, gnu::target("avx2")]] inline std::uint32_t compare_avx2(const std::byte *a,
-                                                                    const std::byte *b,
-                                                                    std::size_t limit) noexcept {
+[[nodiscard, gnu::target("avx2")]] inline std::uint32_t
+compare_avx2(const std::byte *a, const std::byte *b, std::size_t limit) noexcept {
     std::uint32_t n = 0;
     while (n + 32u <= limit) {
         __m256i va = _mm256_loadu_si256(reinterpret_cast<const __m256i *>(a + n));
@@ -260,13 +258,14 @@ class parser {
             while (pos < total) {
                 std::uint32_t best_len = 0;
                 std::uint32_t best_dist = 0;
-                
+
                 if (pos + 4u <= total) {
                     std::uint32_t h4 = hash4(pos);
                     std::size_t cand4 = hash4_head_[h4];
                     if (cand4 < pos && pos - cand4 <= window) {
-                        std::uint32_t n = simd_compare(buffer_ptr_ + cand4, buffer_ptr_ + pos,
-                                                       std::min<std::size_t>(k_max_match, total - pos));
+                        std::uint32_t n =
+                            simd_compare(buffer_ptr_ + cand4, buffer_ptr_ + pos,
+                                         std::min<std::size_t>(k_max_match, total - pos));
                         if (n >= k_min_match) {
                             best_len = n;
                             best_dist = static_cast<std::uint32_t>(pos - cand4);
@@ -279,8 +278,9 @@ class parser {
                     std::uint32_t h3 = hash3(pos);
                     std::size_t cand3 = hash3_head_[h3];
                     if (cand3 < pos && pos - cand3 <= window) {
-                        std::uint32_t n = simd_compare(buffer_ptr_ + cand3, buffer_ptr_ + pos,
-                                                       std::min<std::size_t>(k_max_match, total - pos));
+                        std::uint32_t n =
+                            simd_compare(buffer_ptr_ + cand3, buffer_ptr_ + pos,
+                                         std::min<std::size_t>(k_max_match, total - pos));
                         if (n >= k_min_match) {
                             best_len = n;
                             best_dist = static_cast<std::uint32_t>(pos - cand3);
@@ -315,8 +315,8 @@ class parser {
 
                 if (lazy_len > best_len && best_len >= k_min_match) {
                     if (lazy_len >= best_len + 2u) {
-                        tokens_.push_back(
-                            token{token::literal, std::to_integer<std::uint8_t>(data_at(pos)), 0, 0});
+                        tokens_.push_back(token{token::literal,
+                                                std::to_integer<std::uint8_t>(data_at(pos)), 0, 0});
                         insert(pos);
                         pos += 1u;
                         best_len = lazy_len;
@@ -441,10 +441,10 @@ class parser {
         // of the configured window size. The v1.7 raw LZ77 path uses its
         // own 22-bit distance field (emitted in block_codec.hpp) and can
         // reach the full 4 MiB window on its own.
-        std::uint32_t min_pos =
-            static_cast<std::uint32_t>(std::max<std::size_t>(
-                pos >= window ? pos - window : 0u,
-                pos >= distance_codes::k_huffman_window_cap ? pos - distance_codes::k_huffman_window_cap : 0u));
+        std::uint32_t min_pos = static_cast<std::uint32_t>(std::max<std::size_t>(
+            pos >= window ? pos - window : 0u, pos >= distance_codes::k_huffman_window_cap
+                                                   ? pos - distance_codes::k_huffman_window_cap
+                                                   : 0u));
         std::uint32_t max_len =
             static_cast<std::uint32_t>(std::min<std::size_t>(k_max_match, total - pos));
 
@@ -461,7 +461,6 @@ class parser {
             }
             return n;
         };
-
 
         auto consider = [&](std::size_t candidate) {
             if (candidate >= pos || candidate < min_pos)

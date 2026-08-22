@@ -65,7 +65,7 @@ int g_utf8_fail = 0;
 #define CHECK(expr)                                                                                \
     do {                                                                                           \
         if (!(expr)) {                                                                             \
-            tzip::println(stderr, "  FAIL {}:{} {}", __FILE__, __LINE__, #expr);                    \
+            tzip::println(stderr, "  FAIL {}:{} {}", __FILE__, __LINE__, #expr);                   \
             ++g_utf8_fail;                                                                         \
             return;                                                                                \
         }                                                                                          \
@@ -73,10 +73,10 @@ int g_utf8_fail = 0;
 
 #define RUN(fn)                                                                                    \
     do {                                                                                           \
-        tzip::println("  running {} ...", #fn);                                                     \
+        tzip::println("  running {} ...", #fn);                                                    \
         fn();                                                                                      \
         ++g_utf8_pass;                                                                             \
-        tzip::println("    ok");                                                                    \
+        tzip::println("    ok");                                                                   \
     } while (false)
 
 std::vector<std::byte> utf8_make_bytes(std::size_t n, std::uint8_t fill) {
@@ -122,8 +122,8 @@ void test_utf8_names_accepted() {
         CHECK(writer.open(archive).has_value());
         for (std::size_t i = 0; i < names.size(); ++i) {
             std::vector<std::byte> small = utf8_make_bytes(64, static_cast<std::uint8_t>(i + 1));
-            auto a = writer.add_data(names[i],
-                                     tzip::span<const std::byte>(small.data(), small.size()));
+            auto a =
+                writer.add_data(names[i], tzip::span<const std::byte>(small.data(), small.size()));
             CHECK(a.has_value());
         }
         CHECK(writer.finalize().has_value());
@@ -172,8 +172,7 @@ void test_utf8_invalid_rejected() {
     tzip::archive_writer writer;
     CHECK(writer.open(archive).has_value());
     for (const auto &c : cases) {
-        auto a = writer.add_data(c.name,
-                                 tzip::span<const std::byte>(small.data(), small.size()));
+        auto a = writer.add_data(c.name, tzip::span<const std::byte>(small.data(), small.size()));
         CHECK(!a.has_value());
         CHECK(a.error().code() == tzip::error_code::invalid_encoding);
     }
@@ -205,8 +204,7 @@ void test_unsafe_names_rejected() {
     tzip::archive_writer writer;
     CHECK(writer.open(archive).has_value());
     for (const auto &c : cases) {
-        auto a = writer.add_data(c.name,
-                                 tzip::span<const std::byte>(small.data(), small.size()));
+        auto a = writer.add_data(c.name, tzip::span<const std::byte>(small.data(), small.size()));
         CHECK(!a.has_value());
         CHECK(a.error().code() == c.want);
     }
@@ -251,8 +249,8 @@ void test_crafted_invalid_utf8_archive_rejected() {
                 std::uint64_t s = 0;
                 for (int b = 0; b < 8; ++b) {
                     s |= static_cast<std::uint64_t>(
-                               std::to_integer<std::uint8_t>(bytes[j + static_cast<std::size_t>(b)]))
-                           << (8u * static_cast<std::uint32_t>(b));
+                             std::to_integer<std::uint8_t>(bytes[j + static_cast<std::size_t>(b)]))
+                         << (8u * static_cast<std::uint32_t>(b));
                 }
                 if (s == k_end_sig) {
                     footer_off = j;
@@ -264,12 +262,10 @@ void test_crafted_invalid_utf8_archive_rejected() {
             // (including the trailing CRC): their sum equals the absolute
             // byte position of the index's end, which is right before the
             // footer itself.
-            std::uint64_t idx_off =
-                tzip::le::load_u64(tzip::span<const std::byte>(bytes.data(), bytes.size()),
-                                   footer_off + 8u);
-            std::uint64_t idx_size =
-                tzip::le::load_u64(tzip::span<const std::byte>(bytes.data(), bytes.size()),
-                                   footer_off + 16u);
+            std::uint64_t idx_off = tzip::le::load_u64(
+                tzip::span<const std::byte>(bytes.data(), bytes.size()), footer_off + 8u);
+            std::uint64_t idx_size = tzip::le::load_u64(
+                tzip::span<const std::byte>(bytes.data(), bytes.size()), footer_off + 16u);
             std::size_t index_end = static_cast<std::size_t>(idx_off + idx_size);
             std::size_t index_start =
                 static_cast<std::size_t>(idx_off + tzip::k_archive_header_size);
@@ -277,14 +273,12 @@ void test_crafted_invalid_utf8_archive_rejected() {
             // 1.1 entry layout inside the index: name_hash(8) +
             // local_offset(8) + size(8) + crc32(4) + mode(4) + mtime(8)
             // = 40 bytes, then name_len(4) and the UTF-8 name itself.
-            std::uint32_t entry_count =
-                tzip::le::load_u32(tzip::span<const std::byte>(bytes.data(), bytes.size()),
-                                   sig_off + 8u);
+            std::uint32_t entry_count = tzip::le::load_u32(
+                tzip::span<const std::byte>(bytes.data(), bytes.size()), sig_off + 8u);
             CHECK(entry_count >= 1);
             std::size_t name_len_pos = sig_off + 8u + 4u + 40u; // first entry
-            std::uint32_t name_len =
-                tzip::le::load_u32(tzip::span<const std::byte>(bytes.data(), bytes.size()),
-                                   name_len_pos);
+            std::uint32_t name_len = tzip::le::load_u32(
+                tzip::span<const std::byte>(bytes.data(), bytes.size()), name_len_pos);
             std::size_t name_off = name_len_pos + 4u;
             CHECK(name_off + name_len <= index_end);
             for (std::uint32_t k = 0; k < name_len; ++k) {
@@ -293,8 +287,7 @@ void test_crafted_invalid_utf8_archive_rejected() {
             // Re-emit the index CRC: the footer stores it right after the
             // index size, and it covers the index excluding its own CRC.
             std::uint32_t index_crc = tzip::crc32::compute(
-                tzip::span<const std::byte>(bytes.data() + index_start,
-                                           index_end - index_start));
+                tzip::span<const std::byte>(bytes.data() + index_start, index_end - index_start));
             tzip::le::store_u32(bytes, footer_off + 24u, index_crc);
             found = true;
             break;
@@ -379,8 +372,8 @@ void test_hierarchical_names_accepted() {
         CHECK(writer.open(archive).has_value());
         for (std::size_t i = 0; i < names.size(); ++i) {
             std::vector<std::byte> small = utf8_make_bytes(64, static_cast<std::uint8_t>(i + 5));
-            auto a = writer.add_data(names[i],
-                                     tzip::span<const std::byte>(small.data(), small.size()));
+            auto a =
+                writer.add_data(names[i], tzip::span<const std::byte>(small.data(), small.size()));
             CHECK(a.has_value());
         }
         CHECK(writer.finalize().has_value());

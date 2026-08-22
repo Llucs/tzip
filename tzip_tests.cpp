@@ -57,7 +57,7 @@ static int g_fail = 0;
 #define CHECK(expr)                                                                                \
     do {                                                                                           \
         if (!(expr)) {                                                                             \
-            tzip::println(stderr, "  FAIL {}:{} {}", __FILE__, __LINE__, #expr);                    \
+            tzip::println(stderr, "  FAIL {}:{} {}", __FILE__, __LINE__, #expr);                   \
             ++g_fail;                                                                              \
             return;                                                                                \
         }                                                                                          \
@@ -83,10 +83,10 @@ void write_all_bytes(const std::filesystem::path &p, std::span<const std::byte> 
 
 #define RUN(fn)                                                                                    \
     do {                                                                                           \
-        tzip::println("  running {} ...", #fn);                                                     \
+        tzip::println("  running {} ...", #fn);                                                    \
         fn();                                                                                      \
         ++g_pass;                                                                                  \
-        tzip::println("    ok");                                                                    \
+        tzip::println("    ok");                                                                   \
     } while (false)
 
 using namespace tzip;
@@ -1123,8 +1123,8 @@ void test_sparse_block_roundtrip() {
     std::vector<std::byte> zeros = make_zeros(2u * k_default_block_size + 1024u);
     archive_writer writer;
     CHECK(writer.open("/tmp/tzip_sparse_test.tzip").has_value());
-    auto a = writer.add_data("sparse.bin",
-                             std::span<const std::byte>(zeros.data(), zeros.size()), 0644, 0);
+    auto a = writer.add_data("sparse.bin", std::span<const std::byte>(zeros.data(), zeros.size()),
+                             0644, 0);
     CHECK(a.has_value());
     CHECK(writer.finalize().has_value());
     writer.close();
@@ -1477,8 +1477,7 @@ void test_path_traversal_rejected() {
     auto a = writer.add_data("../escape.txt", std::span<const std::byte>(data));
     CHECK(!a.has_value());
     CHECK(a.error().code() == error_code::path_traversal);
-    CHECK(!writer.add_data("foo/../../etc/shadow",
-                           std::span<const std::byte>(data)).has_value());
+    CHECK(!writer.add_data("foo/../../etc/shadow", std::span<const std::byte>(data)).has_value());
     // A normal name must still be accepted.
     CHECK(writer.add_data("safe.txt", std::span<const std::byte>(data)).has_value());
     CHECK(writer.finalize().has_value());
@@ -1516,7 +1515,8 @@ void test_path_traversal_rejected() {
     std::memcpy(hdr.data() + 52u, &hdr_crc, 4u);
     craft.insert(craft.end(), hdr.begin(), hdr.end());
     // Entry body: local header + stored block + block index.
-    std::vector<std::byte> payload{std::byte{0x41}, std::byte{0x42}, std::byte{0x43}, std::byte{0x44}};
+    std::vector<std::byte> payload{std::byte{0x41}, std::byte{0x42}, std::byte{0x43},
+                                   std::byte{0x44}};
     std::uint32_t data_crc = crc32::compute(std::span<const std::byte>(payload));
     std::size_t local_off = craft.size();
     std::uint16_t nl = static_cast<std::uint16_t>(craft_name.size());
@@ -1573,13 +1573,12 @@ void test_path_traversal_rejected() {
         craft.push_back(static_cast<std::byte>(c));
     }
     std::size_t idx_body_size = craft.size() - idx_body_start - k_archive_header_size;
-    le::store_u32(
-        craft, crc32::compute(std::span<const std::byte>(
-                   craft.data() + idx_body_start + k_archive_header_size, idx_body_size)));
+    le::store_u32(craft,
+                  crc32::compute(std::span<const std::byte>(
+                      craft.data() + idx_body_start + k_archive_header_size, idx_body_size)));
     // Footer: sig + index_offset + index_size + index_crc + archive_crc.
     // The footer stores the index position as an absolute file offset.
-    std::uint64_t f_idx_off = static_cast<std::uint64_t>(idx_body_start) +
-                              k_archive_header_size;
+    std::uint64_t f_idx_off = static_cast<std::uint64_t>(idx_body_start) + k_archive_header_size;
     std::uint64_t f_idx_size = idx_body_size + 4u;
     std::uint32_t f_idx_crc = crc32::compute(std::span<const std::byte>(
         craft.data() + idx_body_start + k_archive_header_size, idx_body_size));
@@ -1610,7 +1609,8 @@ void test_path_traversal_rejected() {
     std::memcpy(craft.data() + 40u, &archive_size, 8u);
     std::uint32_t patch_crc = crc32::compute(std::span<const std::byte>(craft.data(), 52u));
     std::memcpy(craft.data() + 52u, &patch_crc, 4u);
-    write_all_bytes(workdir / "trav_craft.tzip", std::span<const std::byte>(craft.data(), craft.size()));
+    write_all_bytes(workdir / "trav_craft.tzip",
+                    std::span<const std::byte>(craft.data(), craft.size()));
 
     archive_reader reader;
     auto open_res = reader.open(workdir / "trav_craft.tzip");
@@ -1983,7 +1983,8 @@ void test_stream_compressor_without_sink() {
 void test_golden_roundtrip_compat() {
     std::vector<std::byte> golden_input;
     for (std::uint32_t i = 0; i < 64u * 1024u; ++i) {
-        golden_input.push_back(static_cast<std::byte>(static_cast<std::uint8_t>(i * 7u + (i >> 8u))));
+        golden_input.push_back(
+            static_cast<std::byte>(static_cast<std::uint8_t>(i * 7u + (i >> 8u))));
     }
     auto stream = tzip::compress(std::span<const std::byte>(golden_input), tzip::k_settings_normal);
     CHECK(stream.has_value());

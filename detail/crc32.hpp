@@ -45,13 +45,13 @@
 // AVX2 + PCLMUL on x86-64; AArch64 provides crc32b unconditionally).
 // Every path stays bitwise identical to the IEEE CRC-32 (Castagnoli/Zlib)
 // byte loop used across the TZIP wire format.
-#  if defined(__x86_64__) && defined(__PCLMUL__) && defined(__AVX2__)
-#    define TZIP_CRC32_PCLMULQDQ 1
-#    include <immintrin.h>
-#  elif defined(__aarch64__) && defined(__ARM_NEON)
-#    define TZIP_CRC32_CRC32B 1
-#    include <arm_acle.h>
-#  endif
+#if defined(__x86_64__) && defined(__PCLMUL__) && defined(__AVX2__)
+#define TZIP_CRC32_PCLMULQDQ 1
+#include <immintrin.h>
+#elif defined(__aarch64__) && defined(__ARM_NEON)
+#define TZIP_CRC32_CRC32B 1
+#include <arm_acle.h>
+#endif
 #endif
 
 namespace tzip {
@@ -122,7 +122,8 @@ constexpr std::uint64_t k_pclmul_barrett_hi = 0x00000001db710640ull;
 // PCLMUL initial state equivalent to the reflected 0xFFFFFFFF seed.
 constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
 
-[[nodiscard]] inline std::uint32_t pclmul_crc32(std::uint32_t crc, tzip::span<const std::byte> data) noexcept {
+[[nodiscard]] inline std::uint32_t pclmul_crc32(std::uint32_t crc,
+                                                tzip::span<const std::byte> data) noexcept {
     // Chained updates or tiny payloads fall back to the bitwise-identical
     // table loop (the complex initial-CRC fold is not needed on the hot path,
     // which always arrives with crc == 0 and length >= 64).
@@ -136,7 +137,7 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
     const __m128i barrett_k = _mm_set_epi64x(static_cast<long long>(k_pclmul_barrett_hi),
                                              static_cast<long long>(k_pclmul_barrett_lo));
 
-    const std::uint8_t* src = reinterpret_cast<const std::uint8_t*>(data.data());
+    const std::uint8_t *src = reinterpret_cast<const std::uint8_t *>(data.data());
     std::size_t n = data.size();
 
     __m128i crc0 = _mm_cvtsi32_si128(static_cast<int>(k_pclmul_init));
@@ -148,7 +149,7 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
     // rotate, then merge the freshly loaded block (zlib-ng main loop).
     std::size_t pos = 0;
     for (; pos + 16u <= n; pos += 16u) {
-        __m128i t0 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(src + pos));
+        __m128i t0 = _mm_loadu_si128(reinterpret_cast<const __m128i *>(src + pos));
         __m128i folded = _mm_xor_si128(_mm_clmulepi64_si128(crc0, loop_k, 0x01),
                                        _mm_clmulepi64_si128(crc0, loop_k, 0x10));
         crc0 = crc1;
@@ -158,7 +159,7 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
     }
 
     // Fold the four 128-bit lanes into one using the merge constant.
-    auto merge_fold_fn = [&](const __m128i& v) {
+    auto merge_fold_fn = [&](const __m128i &v) {
         return _mm_xor_si128(_mm_clmulepi64_si128(v, merge_k, 0x01),
                              _mm_clmulepi64_si128(v, merge_k, 0x10));
     };
@@ -183,7 +184,7 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
         std::uint8_t part_buf[32];
         std::memset(part_buf, 0, sizeof(part_buf));
         std::memcpy(part_buf, src + pos, tail);
-        __m128i xmm_crc_part = _mm_loadu_si128(reinterpret_cast<const __m128i*>(part_buf));
+        __m128i xmm_crc_part = _mm_loadu_si128(reinterpret_cast<const __m128i *>(part_buf));
 
         __m128i part_aligned = _mm_shuffle_epi8(xmm_crc_part, xmm_shl);
         crc3 ^= part_aligned;
@@ -205,10 +206,11 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
 #endif // TZIP_CRC32_PCLMULQDQ
 
 #if defined(TZIP_CRC32_CRC32B)
-[[nodiscard]] inline std::uint32_t acle_crc32(std::uint32_t crc, tzip::span<const std::byte> data) noexcept {
+[[nodiscard]] inline std::uint32_t acle_crc32(std::uint32_t crc,
+                                              tzip::span<const std::byte> data) noexcept {
     crc ^= 0xFFFFFFFFu;
     std::size_t n = data.size();
-    const std::uint8_t* p = reinterpret_cast<const std::uint8_t*>(data.data());
+    const std::uint8_t *p = reinterpret_cast<const std::uint8_t *>(data.data());
     std::size_t i = 0;
     for (; i + 8u <= n; i += 8u) {
         std::uint64_t w;
@@ -227,7 +229,6 @@ constexpr std::uint32_t k_pclmul_init = 0x9db42487u;
     return crc ^ 0xFFFFFFFFu;
 }
 #endif // TZIP_CRC32_CRC32B
-
 
 constexpr std::array<std::uint32_t, 256> make_braid_table(std::uint32_t lane) noexcept {
     std::array<std::uint32_t, 256> tab{};
@@ -254,15 +255,16 @@ inline constexpr std::array<std::uint32_t, 256> k_braid_6 = make_braid_table(6u)
 inline constexpr std::array<std::uint32_t, 256> k_braid_7 = make_braid_table(7u);
 
 [[nodiscard]] inline std::uint32_t fold_word(std::uint32_t crc,
-                                                tzip::span<const std::byte> word) noexcept {
+                                             tzip::span<const std::byte> word) noexcept {
     // word.size() == 8 by construction; the loop bound is a compile-time
     // constant in every call site.
     std::uint64_t w;
     std::memcpy(&w, word.data(), 8u);
     std::uint64_t v = crc ^ w;
     return k_braid_0[v & 0xFFu] ^ k_braid_1[(v >> 8u) & 0xFFu] ^ k_braid_2[(v >> 16u) & 0xFFu] ^
-           k_braid_3[(v >> 24u) & 0xFFu] ^ k_braid_4[(v >> 32u) & 0xFFu] ^ k_braid_5[(v >> 40u) & 0xFFu] ^
-           k_braid_6[(v >> 48u) & 0xFFu] ^ k_braid_7[(v >> 56u) & 0xFFu];
+           k_braid_3[(v >> 24u) & 0xFFu] ^ k_braid_4[(v >> 32u) & 0xFFu] ^
+           k_braid_5[(v >> 40u) & 0xFFu] ^ k_braid_6[(v >> 48u) & 0xFFu] ^
+           k_braid_7[(v >> 56u) & 0xFFu];
 }
 
 } // namespace detail
@@ -276,7 +278,8 @@ inline constexpr std::array<std::uint32_t, 256> k_braid_7 = make_braid_table(7u)
         i += 8u;
     }
     for (; i < data.size(); ++i) {
-        crc = k_table[static_cast<std::size_t>((crc ^ std::to_integer<std::uint8_t>(data[i])) & 0xFFu)] ^
+        crc = k_table[static_cast<std::size_t>((crc ^ std::to_integer<std::uint8_t>(data[i])) &
+                                               0xFFu)] ^
               (crc >> 8u);
     }
     return crc ^ 0xFFFFFFFFu;
@@ -308,11 +311,14 @@ inline constexpr std::array<std::uint32_t, 256> k_braid_7 = make_braid_table(7u)
 // is not worth it, and the pure byte loop wins on trivially small data.
 [[nodiscard]] inline std::uint32_t compute_best(tzip::span<const std::byte> data) noexcept {
 #if defined(TZIP_CRC32_PCLMULQDQ)
-    if (data.size() >= 64u) return detail::pclmul_crc32(0u, data);
-    if (data.size() >= 8u) return compute_fast(data);
+    if (data.size() >= 64u)
+        return detail::pclmul_crc32(0u, data);
+    if (data.size() >= 8u)
+        return compute_fast(data);
     return compute(data);
 #elif defined(TZIP_CRC32_CRC32B)
-    if (data.size() >= 8u) return detail::acle_crc32(0u, data);
+    if (data.size() >= 8u)
+        return detail::acle_crc32(0u, data);
     return compute(data);
 #else
     return data.size() >= 64u ? compute_fast(data) : compute(data);

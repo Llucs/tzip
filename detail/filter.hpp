@@ -81,8 +81,8 @@ inline constexpr std::size_t k_filter_marker_size = 1u;
 // the original stream. State is carried through `prev`, which the caller
 // initializes to 0 at the start of each block and threads through in
 // byte order.
-inline std::vector<std::byte> transform_delta(tzip::span<const std::byte> input,
-                                              bool invert, std::uint8_t prev = 0u) {
+inline std::vector<std::byte> transform_delta(tzip::span<const std::byte> input, bool invert,
+                                              std::uint8_t prev = 0u) {
     std::vector<std::byte> out(input.size());
     std::uint8_t acc = prev;
     for (std::size_t i = 0; i < input.size(); ++i) {
@@ -107,7 +107,7 @@ inline std::vector<std::byte> transform_delta(tzip::span<const std::byte> input,
 // the caller applies it to the user payload only, since the marker itself
 // is not an instruction stream.
 inline std::vector<std::byte> transform_x86(tzip::span<const std::byte> input, bool invert,
-                                              std::uint64_t offset_in_file = 0u) {
+                                            std::uint64_t offset_in_file = 0u) {
     std::vector<std::byte> out(input.begin(), input.end());
     const std::size_t tail = input.size() >= 5u ? input.size() - 5u : 0u;
     // Positions already consumed by a previous instruction's 4-byte operand
@@ -124,27 +124,21 @@ inline std::vector<std::byte> transform_x86(tzip::span<const std::byte> input, b
             continue;
         }
         operand_end = pos + 5u;
-        std::uint32_t rel = static_cast<std::uint32_t>(
-            std::to_integer<std::uint8_t>(input[pos + 1u])) |
-                            (static_cast<std::uint32_t>(
-                                 std::to_integer<std::uint8_t>(input[pos + 2u]))
-                             << 8u) |
-                            (static_cast<std::uint32_t>(
-                                 std::to_integer<std::uint8_t>(input[pos + 3u]))
-                             << 16u) |
-                            (static_cast<std::uint32_t>(
-                                 std::to_integer<std::uint8_t>(input[pos + 4u]))
-                             << 24u);
+        std::uint32_t rel =
+            static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(input[pos + 1u])) |
+            (static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(input[pos + 2u])) << 8u) |
+            (static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(input[pos + 3u])) << 16u) |
+            (static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(input[pos + 4u])) << 24u);
         // The instruction's absolute address is computed against its
         // position in the full file (relative target + file position + 5),
         // so the caller supplies the block's absolute offset in the
         // output; both passes use the same value and remain exact
         // inverses of each other.
-        std::uint32_t abs_addr = invert
-                                     ? static_cast<std::uint32_t>(
-                                           rel - static_cast<std::uint32_t>(offset_in_file + pos) - 5u)
-                                     : static_cast<std::uint32_t>(
-                                           rel + static_cast<std::uint32_t>(offset_in_file + pos) + 5u);
+        std::uint32_t abs_addr =
+            invert ? static_cast<std::uint32_t>(
+                         rel - static_cast<std::uint32_t>(offset_in_file + pos) - 5u)
+                   : static_cast<std::uint32_t>(
+                         rel + static_cast<std::uint32_t>(offset_in_file + pos) + 5u);
         out[pos + 1u] = static_cast<std::byte>(abs_addr & 0xFFu);
         out[pos + 2u] = static_cast<std::byte>((abs_addr >> 8u) & 0xFFu);
         out[pos + 3u] = static_cast<std::byte>((abs_addr >> 16u) & 0xFFu);
@@ -155,9 +149,8 @@ inline std::vector<std::byte> transform_x86(tzip::span<const std::byte> input, b
 
 // Apply (or invert) the configured filter to a buffer; `none` returns a
 // copy so the caller never distinguishes the inactive case.
-inline std::vector<std::byte> apply_filter(tzip::span<const std::byte> input,
-                                           filter_mode mode, bool invert,
-                                           std::uint64_t offset_in_file = 0u) {
+inline std::vector<std::byte> apply_filter(tzip::span<const std::byte> input, filter_mode mode,
+                                           bool invert, std::uint64_t offset_in_file = 0u) {
     if (mode == filter_mode::delta) {
         return transform_delta(input, invert);
     }

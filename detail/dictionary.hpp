@@ -84,8 +84,7 @@ inline constexpr std::array<std::uint8_t, 5> k_magic{'T', 'Z', 'C', 'D', 0x01};
 // variable tail and the trailing CRC.
 inline constexpr std::uint32_t k_dictionary_version = 1u;
 inline constexpr std::size_t k_lit_table_bytes = static_cast<std::size_t>(k_lit_alphabet) * 8u;
-inline constexpr std::size_t k_dist_table_bytes =
-    static_cast<std::size_t>(k_dist_alphabet) * 8u;
+inline constexpr std::size_t k_dist_table_bytes = static_cast<std::size_t>(k_dist_alphabet) * 8u;
 inline constexpr std::size_t k_dictionary_fixed_size =
     k_magic.size() + 4u + 4u + 4u + 4u + k_lit_table_bytes + k_dist_table_bytes; // 2601
 
@@ -118,7 +117,8 @@ struct dictionary_data {
         return tzip::unexpected{error{error_code::invalid_argument}};
     }
     if (dict.corpus_tail.empty() ||
-        dict.corpus_tail.size() > std::min<std::size_t>(dict.window_size, k_max_dictionary_window)) {
+        dict.corpus_tail.size() >
+            std::min<std::size_t>(dict.window_size, k_max_dictionary_window)) {
         return tzip::unexpected{error{error_code::invalid_argument}};
     }
     std::vector<std::byte> out;
@@ -180,14 +180,12 @@ struct dictionary_data {
         d.lit_freq[i] = le::load_u64(file, 21u + i * 8u);
     }
     for (std::size_t i = 0; i < k_dist_alphabet; ++i) {
-        d.dist_freq[i] =
-            le::load_u64(file, 21u + k_lit_table_bytes + i * 8u);
+        d.dist_freq[i] = le::load_u64(file, 21u + k_lit_table_bytes + i * 8u);
     }
     const std::size_t tail_off = 21u + k_lit_table_bytes + k_dist_table_bytes;
     d.corpus_tail.assign(file.data() + static_cast<std::ptrdiff_t>(tail_off),
                          file.data() + static_cast<std::ptrdiff_t>(tail_off + tail_size));
-    std::uint32_t stored_crc =
-        le::load_u32(file, tail_off + tail_size);
+    std::uint32_t stored_crc = le::load_u32(file, tail_off + tail_size);
     std::uint32_t computed_crc = crc32::compute_best(
         tzip::span<const std::byte>(file.data(), k_dictionary_fixed_size + tail_size));
     if (stored_crc != computed_crc) {
@@ -234,8 +232,7 @@ struct dictionary_data {
 // profile.
 inline constexpr std::size_t k_prior_weight = 64u * 1024u;
 
-[[nodiscard]] inline std::uint64_t
-total_freq(tzip::span<const std::uint64_t> freqs) noexcept {
+[[nodiscard]] inline std::uint64_t total_freq(tzip::span<const std::uint64_t> freqs) noexcept {
     std::uint64_t sum = 0;
     for (std::uint64_t f : freqs) {
         sum += f;
@@ -249,10 +246,10 @@ inline void apply(std::array<std::uint64_t, k_lit_alphabet> &lit_freq,
     if (dict.window_size == 0 || dict.corpus_tail.empty()) {
         return;
     }
-    std::uint64_t lit_sum = total_freq(
-        tzip::span<const std::uint64_t>(dict.lit_freq.data(), k_lit_alphabet));
-    std::uint64_t dist_sum = total_freq(
-        tzip::span<const std::uint64_t>(dict.dist_freq.data(), k_dist_alphabet));
+    std::uint64_t lit_sum =
+        total_freq(tzip::span<const std::uint64_t>(dict.lit_freq.data(), k_lit_alphabet));
+    std::uint64_t dist_sum =
+        total_freq(tzip::span<const std::uint64_t>(dict.dist_freq.data(), k_dist_alphabet));
     if (lit_sum == 0 || dist_sum == 0) {
         return;
     }

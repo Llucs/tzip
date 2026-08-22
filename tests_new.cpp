@@ -65,7 +65,7 @@ static int g_extra_fail = 0;
 #define CHECK(expr)                                                                                \
     do {                                                                                           \
         if (!(expr)) {                                                                             \
-            tzip::println(stderr, "  FAIL {}:{} {}", __FILE__, __LINE__, #expr);                    \
+            tzip::println(stderr, "  FAIL {}:{} {}", __FILE__, __LINE__, #expr);                   \
             ++g_extra_fail;                                                                        \
             return;                                                                                \
         }                                                                                          \
@@ -73,10 +73,12 @@ static int g_extra_fail = 0;
 
 #define RUN(fn)                                                                                    \
     do {                                                                                           \
-        std::fflush(stdout); tzip::println("  running {} ...", #fn); std::fflush(stdout);              \
+        std::fflush(stdout);                                                                       \
+        tzip::println("  running {} ...", #fn);                                                    \
+        std::fflush(stdout);                                                                       \
         fn();                                                                                      \
         ++g_extra_pass;                                                                            \
-        tzip::println("    ok");                                                                    \
+        tzip::println("    ok");                                                                   \
     } while (false)
 
 std::vector<std::byte> extra_make_walker(std::size_t n) {
@@ -120,9 +122,9 @@ std::vector<std::uint64_t> scan_block_footprints(const std::vector<std::byte> &d
     // central index does not record the block-index position; read it from
     // the entry's local header instead.
     const std::size_t abs = static_cast<std::size_t>(k_archive_header_size);
-    result<entry_info> local_res = archive_serial::read_entry_header(
-        tzip::span<const std::byte>(data.data(), data.size()),
-        static_cast<std::size_t>(e.local_offset));
+    result<entry_info> local_res =
+        archive_serial::read_entry_header(tzip::span<const std::byte>(data.data(), data.size()),
+                                          static_cast<std::size_t>(e.local_offset));
     if (!local_res) {
         return {};
     }
@@ -562,8 +564,8 @@ void test_repair_first_block_corrupt() {
     auto bytes = extra_read_all_bytes(archive);
     auto footprints = scan_block_footprints(bytes, *e);
     CHECK(footprints.size() >= 2u);
-    std::size_t first_block_start = static_cast<std::size_t>(e->local_offset) + 2u +
-                                    e->name.size() + 32u;
+    std::size_t first_block_start =
+        static_cast<std::size_t>(e->local_offset) + 2u + e->name.size() + 32u;
     // Corrupt bytes inside the first block's payload (past its 13-byte
     // header) so the archive-level CRC still opens but the block fails.
     CHECK(first_block_start + 13u + 8u < bytes.size());
@@ -617,17 +619,17 @@ void test_repair_last_block_corrupt() {
     auto bytes = extra_read_all_bytes(archive);
     auto footprints = scan_block_footprints(bytes, *e);
     CHECK(footprints.size() >= 2u);
-    result<entry_info> local_res = archive_serial::read_entry_header(
-        tzip::span<const std::byte>(bytes.data(), bytes.size()),
-        static_cast<std::size_t>(e->local_offset));
+    result<entry_info> local_res =
+        archive_serial::read_entry_header(tzip::span<const std::byte>(bytes.data(), bytes.size()),
+                                          static_cast<std::size_t>(e->local_offset));
     CHECK(local_res.has_value());
     std::size_t index_at = static_cast<std::size_t>(local_res->blocks_offset) +
                            static_cast<std::size_t>(k_archive_header_size);
     std::size_t payload_off = index_at - static_cast<std::size_t>(footprints.back());
     CHECK(payload_off + 13u + 8u < bytes.size());
     for (std::size_t i = 0; i < 8u; ++i) {
-        bytes[payload_off + 13u + i] = static_cast<std::byte>(
-            ~std::to_integer<std::uint8_t>(bytes[payload_off + 13u + i]));
+        bytes[payload_off + 13u + i] =
+            static_cast<std::byte>(~std::to_integer<std::uint8_t>(bytes[payload_off + 13u + i]));
     }
     fs::path bad = workdir / "rl_bad.tzip";
     extra_write_all_bytes(bad, bytes);
@@ -682,14 +684,13 @@ void test_repair_rebuild_partial_block() {
     CHECK(e.has_value());
     auto footprints = scan_block_footprints(bytes, *e);
     CHECK(footprints.size() == 3u);
-    std::size_t first_block_start = static_cast<std::size_t>(e->local_offset) + 2u +
-                                    e->name.size() + 32u;
+    std::size_t first_block_start =
+        static_cast<std::size_t>(e->local_offset) + 2u + e->name.size() + 32u;
     // Corrupt bytes inside the SECOND block's payload (past its 13-byte
     // header), leaving the block header and embedded Huffman tables intact.
     std::size_t second_block_start = first_block_start + static_cast<std::size_t>(footprints[0]);
     CHECK(second_block_start + 13u + 8u < bytes.size());
-    std::uint8_t second_type =
-        std::to_integer<std::uint8_t>(bytes[second_block_start]);
+    std::uint8_t second_type = std::to_integer<std::uint8_t>(bytes[second_block_start]);
     CHECK(second_type == static_cast<std::uint8_t>(block_type::compressed));
     // Damage must land after the embedded Huffman tables: the tables
     // typically sit within the first few hundred bits of the payload, so
@@ -699,8 +700,8 @@ void test_repair_rebuild_partial_block() {
     const std::size_t damage_off = second_block_start + 13u + 256u;
     CHECK(damage_off + 8u < bytes.size());
     for (std::size_t i = 0; i < 8u; ++i) {
-        bytes[damage_off + i] = static_cast<std::byte>(
-            ~std::to_integer<std::uint8_t>(bytes[damage_off + i]));
+        bytes[damage_off + i] =
+            static_cast<std::byte>(~std::to_integer<std::uint8_t>(bytes[damage_off + i]));
     }
     fs::path bad = workdir / "rb_bad.tzip";
     extra_write_all_bytes(bad, bytes);
@@ -746,8 +747,8 @@ void test_repair_rebuild_partial_block() {
     // when its recovered bytes fall short of its declared size.
     std::size_t b02 = static_cast<std::size_t>(data.size()) -
                       static_cast<std::size_t>(rebuild->blocks[2].expected_bytes);
-    CHECK(std::equal(data.begin(), data.begin() + static_cast<std::ptrdiff_t>(b0),
-                     on_disk.begin()));
+    CHECK(
+        std::equal(data.begin(), data.begin() + static_cast<std::ptrdiff_t>(b0), on_disk.begin()));
     CHECK(std::equal(data.begin() + static_cast<std::ptrdiff_t>(b02), data.end(),
                      on_disk.begin() + static_cast<std::ptrdiff_t>(b02)));
     // The rebuilt prefix sits between them: some bytes were salvaged from
@@ -775,8 +776,8 @@ void test_repair_rebuild_partial_block() {
 // ---------------------------------------------------------------------------
 void test_stream_legacy_layout_decode() {
     auto data = extra_make_walker(32u * 1024u);
-    auto raw_block = compress_block(tzip::span<const std::byte>(data.data(), data.size()),
-                                    k_settings_normal);
+    auto raw_block =
+        compress_block(tzip::span<const std::byte>(data.data(), data.size()), k_settings_normal);
     CHECK(raw_block.has_value());
     CHECK(static_cast<std::uint8_t>((*raw_block)[0]) <= 2u);
     stream_decompressor dec;
@@ -818,11 +819,9 @@ void test_sha256_archive_roundtrip() {
 
     tzip::archive_writer writer(settings);
     CHECK(writer.open(archive).has_value());
-    CHECK(writer.add_data("first.bin",
-                          tzip::span<const std::byte>(data1.data(), data1.size()))
+    CHECK(writer.add_data("first.bin", tzip::span<const std::byte>(data1.data(), data1.size()))
               .has_value());
-    CHECK(writer.add_data("second.bin",
-                          tzip::span<const std::byte>(data2.data(), data2.size()))
+    CHECK(writer.add_data("second.bin", tzip::span<const std::byte>(data2.data(), data2.size()))
               .has_value());
     CHECK(writer.finalize().has_value());
     writer.close();
@@ -867,8 +866,7 @@ void test_sha256_tampered_archive_rejected() {
     {
         tzip::archive_writer writer(settings);
         CHECK(writer.open(archive).has_value());
-        CHECK(writer.add_data("payload.bin",
-                              tzip::span<const std::byte>(data.data(), data.size()))
+        CHECK(writer.add_data("payload.bin", tzip::span<const std::byte>(data.data(), data.size()))
                   .has_value());
         CHECK(writer.finalize().has_value());
     }
@@ -884,8 +882,7 @@ void test_sha256_tampered_archive_rejected() {
     // The reader only accepts an on-disk path, so persist the tampered
     // bytes into a sibling file before opening it.
     fs::path tampered = workdir / "t_tampered.tzip";
-    extra_write_all_bytes(tampered,
-                          tzip::span<const std::byte>(bytes.data(), bytes.size()));
+    extra_write_all_bytes(tampered, tzip::span<const std::byte>(bytes.data(), bytes.size()));
 
     tzip::archive_reader reader;
     auto open_res = reader.open(tampered);
@@ -927,8 +924,7 @@ void test_archive_x86_sha256_roundtrip() {
     {
         tzip::archive_writer writer(settings);
         CHECK(writer.open(archive).has_value());
-        CHECK(writer.add_data("code.bin",
-                              tzip::span<const std::byte>(data.data(), data.size()))
+        CHECK(writer.add_data("code.bin", tzip::span<const std::byte>(data.data(), data.size()))
                   .has_value());
         CHECK(writer.finalize().has_value());
     }
@@ -953,12 +949,11 @@ void test_archive_x86_sha256_roundtrip() {
 std::vector<std::byte> extra_make_golden_text(std::size_t n) {
     // Deterministic prose-like corpus: no embedded state, reproducible on
     // every platform and compiler.
-    const std::string paragraph =
-        "The TZIP format pairs the tzc codec with a seekable archive "
-        "container. Every block carries its own CRC-32 and the archive "
-        "footer cross-checks the whole file. Lossless compression turns "
-        "repetition into short length-distance pairs; entropy modeling "
-        "then shrinks the alphabet to fit the remaining data.\n";
+    const std::string paragraph = "The TZIP format pairs the tzc codec with a seekable archive "
+                                  "container. Every block carries its own CRC-32 and the archive "
+                                  "footer cross-checks the whole file. Lossless compression turns "
+                                  "repetition into short length-distance pairs; entropy modeling "
+                                  "then shrinks the alphabet to fit the remaining data.\n";
     std::vector<std::byte> out;
     out.reserve(n);
     while (out.size() < n) {
@@ -1039,12 +1034,11 @@ void test_golden_bitstream() {
         s.parallelism = 1;
         return s;
     };
-    auto check = [&](tzip::span<const std::byte> corpus,
-                     const tzip::compress_settings &s, const std::string &expected) {
+    auto check = [&](tzip::span<const std::byte> corpus, const tzip::compress_settings &s,
+                     const std::string &expected) {
         auto c = tzip::compress(corpus, s);
         CHECK(c.has_value());
-        auto got = extra_digest_hex(
-            tzip::span<const std::byte>(c->data(), c->size()));
+        auto got = extra_digest_hex(tzip::span<const std::byte>(c->data(), c->size()));
         CHECK(got == expected);
         // Roundtrip is the true guarantee; the digest only pins the layout.
         auto d = tzip::decompress(tzip::span<const std::byte>(*c));
@@ -1065,7 +1059,8 @@ void test_golden_bitstream() {
     check(std::span<const std::byte>(text), k_seq(tzip::k_settings_normal), k_golden_text_normal);
     check(std::span<const std::byte>(text), k_seq(tzip::k_settings_maximum), k_golden_text_maximum);
     check(std::span<const std::byte>(text), k_seq(tzip::k_settings_raw), k_golden_text_raw);
-    check(std::span<const std::byte>(binary), k_seq(tzip::k_settings_normal), k_golden_binary_normal);
+    check(std::span<const std::byte>(binary), k_seq(tzip::k_settings_normal),
+          k_golden_binary_normal);
     check(std::span<const std::byte>(binary), k_seq(tzip::k_settings_fast), k_golden_binary_fast);
     check(std::span<const std::byte>(binary), k_seq(tzip::k_settings_raw), k_golden_binary_raw);
 }
@@ -1078,8 +1073,7 @@ void test_golden_bitstream() {
 void test_parallel_determinism() {
     auto text = extra_make_golden_text(1u << 20);
     auto binary = extra_make_golden_binary(1u << 20);
-    auto check_pair = [&](tzip::span<const std::byte> corpus,
-                          tzip::compress_settings s) {
+    auto check_pair = [&](tzip::span<const std::byte> corpus, tzip::compress_settings s) {
         s.parallelism = 1;
         auto seq = tzip::compress(corpus, s);
         CHECK(seq.has_value());
@@ -1114,8 +1108,8 @@ void test_ratio_regression() {
     static const double k_max_binary_fast = 1.008;
     static const double k_max_binary_raw = 1.008;
 
-    auto ratio_ok = [&](tzip::span<const std::byte> corpus,
-                        const tzip::compress_settings &s, double ceiling) {
+    auto ratio_ok = [&](tzip::span<const std::byte> corpus, const tzip::compress_settings &s,
+                        double ceiling) {
         auto c = tzip::compress(corpus, s);
         CHECK(c.has_value());
         double r = static_cast<double>(c->size()) / static_cast<double>(corpus.size());
