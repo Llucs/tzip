@@ -1,4 +1,4 @@
-#TZIP
+# TZIP
 
 **TZIP** (Turbo ZIP) is a header-only, zero-dependency, lossless compression
 library and archive format for C++26. It ships a proprietary deflate-style codec
