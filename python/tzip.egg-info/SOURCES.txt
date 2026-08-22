@@ -1,0 +1,13 @@
+README.md
+pyproject.toml
+setup.py
+../LICENSE
+tests/__init__.py
+tests/test_tzip.py
+tzip/__init__.py
+tzip/libtzip_c.so
+tzip.egg-info/PKG-INFO
+tzip.egg-info/SOURCES.txt
+tzip.egg-info/dependency_links.txt
+tzip.egg-info/not-zip-safe
+tzip.egg-info/top_level.txt

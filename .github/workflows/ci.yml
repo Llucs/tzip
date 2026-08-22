@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build and test (GCC 14 / C++26)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++-14 cmake lcov
+
+      - name: Configure
+        run: CXX=g++-14 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build -j4
+
+      - name: Test
+        run: ./build/bin/tzip_tests
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: tzip-coverage
+          path: build/bin
+          retention-days: 7
+
+  coverage:
+    name: Coverage report
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++-14 cmake lcov
+
+      - name: Configure and build (coverage)
+        run: |
+          CXX=g++-14 cmake -S . -B build_cov -DTZIP_COVERAGE=ON
+          CXX=g++-14 cmake --build build_cov -j4
+
+      - name: Run tests
+        run: ./build_cov/bin/tzip_tests
+
+      - name: Generate coverage report
+        run: |
+          lcov --capture --directory build_cov --gcov-tool gcov-14 \
+               --output-file coverage.info
+          lcov --remove coverage.info '/usr/*' '*/tzip_tests.cpp' \
+               --output-file coverage_final.info
+          genhtml coverage_final.info --output-directory coverage_html \
+               --title "TZIP Coverage"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tzip-coverage-html
+          path: coverage_html
+          retention-days: 7
+
+  lint:
+    name: Lint and static analysis
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++-14 cmake clang-format clang-tidy cppcheck
+
+      - name: clang-format check
+        run: |
+          find . -name "*.hpp" -o -name "*.cpp" | \
+            grep -v build/ | grep -v build_cov/ | \
+            grep -v "tzip_original" | \
+            xargs clang-format --dry-run --Werror
+
+      - name: cppcheck
+        run: |
+          cppcheck --enable=warning,performance,portability \
+                   --std=c++20 --suppress=missingInclude \
+                   --error-exitcode=1 tzip.hpp detail/
+
+      - name: clang-tidy
+        run: |
+          CXX=g++-14 cmake -S . -B build_lint \
+               -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          clang-tidy \
+            --checks='-*,clang-analyzer-*,performance-*,readability-*,modernize-*' \
+            --config-file .clang-tidy \
+            tzip.hpp detail/*.hpp tzip_cli.cpp tzip_tests.cpp \
+            -- -std=gnu++26 -I. | tee clang-tidy.log; \
+          if grep -qE "error:|warning:" clang-tidy.log; then exit 1; fi

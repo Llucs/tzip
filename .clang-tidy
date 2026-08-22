@@ -1,0 +1,18 @@
+---
+Checks: >-
+  -*,
+  clang-analyzer-*,
+  performance-*,
+  readability-*
+CheckOptions:
+  - key: readability-identifier-length.MinVariableNameLength
+    value: "1"
+  - key: readability-identifier-length.MinParameterNameLength
+    value: "1"
+  - key: readability-identifier-length.MinMemberNameLength
+    value: "1"
+  - key: readability-magic-numbers.IgnoredIntegerValues
+    value: "0;1;2;3;4;8;16;32;64;255;256;258;512;1024;4096;65536"
+WarningsAsErrors: false
+HeaderFilterRegex: 'detail/.*|tzip\.hpp'
+...
